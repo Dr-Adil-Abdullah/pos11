@@ -1,0 +1,1041 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using Area11.Core.Models;
+using Area11.Core.Services;
+using Area11.Core.Utils;
+
+namespace Area11.Desktop.ViewModels;
+
+// empty-page: none - the page is a form for the delivery being entered, with suppliers beside it;
+// its only list is the draft lines of a purchase that has not been saved yet.
+/// <summary>
+/// Stock-in screen. Lines are built on the right and saved in one transaction by PurchaseService,
+/// which also creates the batches and the supplier payable.
+/// </summary>
+public sealed class PurchasesViewModel : ObservableObject
+{
+    private readonly PostingAttemptGuard _newSupplierSave = new();
+    private readonly AppServices _services;
+    private readonly User _user;
+    private readonly List<Product> _catalog = new();
+    private bool _entryAllowed;
+    private bool _saveInProgress;
+    private bool _draftSaveNeedsVerification;
+    private bool _draftReconstructionFailed;
+    private bool _committedEntryNeedsReset;
+    private bool _lastLookupsSucceeded;
+    private string _entryAccessMessage = string.Empty;
+
+    private Supplier? _selectedSupplier;
+    private string _newSupplierName = string.Empty;
+    private string _newSupplierPhone = string.Empty;
+    private string _newSupplierAgency = string.Empty;
+    private string _newSupplierPlaceText = string.Empty;
+    private string _newSupplierPlaceStatus = string.Empty;
+    private Place? _newSupplierPlace;
+    private string _productSearch = string.Empty;
+    private Product? _selectedProduct;
+    private string _unit = "box";
+    private string _quantity = "1";
+    private string _batchNo = string.Empty;
+    private string _expiry = string.Empty;
+    private ExpiryMonth? _selectedExpiryMonth;
+    private int? _selectedExpiryYear;
+    private string _costText = string.Empty;
+    private string _retailText = string.Empty;
+    private bool _isSample;
+    private string _paidText = string.Empty;
+    private string _paidMethod = "cash";
+    private string? _walletTag;
+    private string _statusMessage = "Enter a delivery and add lines.";
+    private bool _isStatusError;
+    private int _openDraftId;
+    private EditVersion? _openDraftVersion;
+    private int _lastPurchaseId;
+    private string _lastPurchaseCode = string.Empty;
+
+    public PurchasesViewModel(AppServices services, User user)
+    {
+        _services = services;
+        _user = user;
+        NewSupplierEditor = new CustomFieldsEditorViewModel(services, user, CustomFieldEntity.Supplier, saveWithParent: true);
+        NewSupplierEditor.LoadNew();
+        DocEditor = new CustomFieldsEditorViewModel(services, user, CustomFieldEntity.Purchase, saveWithParent: true);
+        DocEditor.LoadNew();
+
+        AddLineCommand = new RelayCommand(AddLine);
+        RemoveLineCommand = new RelayCommand(RemoveLast);
+        SaveCommand = new RelayCommand(Save);
+        SaveDraftCommand = new RelayCommand(SavePurchaseDraft);
+        DraftsCommand = new RelayCommand(OpenDrafts);
+        PrintWindowsCommand = new RelayCommand(PrintWindows);
+        WhatsAppCommand = new RelayCommand(SendLastOnWhatsApp);
+        AddSupplierCommand = new RelayCommand(AddSupplier);
+        AddSupplierPlaceCommand = new RelayCommand(AddNewSupplierPlace);
+        RefreshCommand = new RelayCommand(LoadLookups);
+
+        foreach (var month in Area11.Core.Utils.Expiry.MonthOptions()) ExpiryMonths.Add(month);
+        foreach (var year in Area11.Core.Utils.Expiry.YearOptions(TimeSource.Now.Year, 13)) ExpiryYears.Add(year);
+
+        LoadLookups();
+    }
+
+    public CustomFieldsEditorViewModel NewSupplierEditor { get; }
+
+    /// <summary>The owner's own purchase questions (Portion 18). Saved with the purchase, cleared after it.</summary>
+    public CustomFieldsEditorViewModel DocEditor { get; }
+
+    public ObservableCollection<Supplier> Suppliers { get; } = new();
+
+    public ObservableCollection<Product> FilteredProducts { get; } = new();
+
+    public ObservableCollection<PurchaseLineRow> Lines { get; } = new();
+
+    public ObservableCollection<string> Units { get; } = new() { "box", "strip", "unit" };
+
+    public RelayCommand PrintWindowsCommand { get; }
+
+    public RelayCommand AddLineCommand { get; }
+
+    public RelayCommand RemoveLineCommand { get; }
+
+    public RelayCommand SaveCommand { get; }
+
+    public RelayCommand SaveDraftCommand { get; }
+
+    public RelayCommand DraftsCommand { get; }
+
+    /// <summary>Portion 12: the just-saved invoice as WhatsApp text plus a PDF the owner attaches by hand.</summary>
+    public RelayCommand WhatsAppCommand { get; }
+
+    /// <summary>True while the page shows an open draft; saving it posts the draft.</summary>
+    public bool HasOpenDraft => _openDraftId > 0;
+
+    /// <summary>Portion 12: the just-saved purchase can go to WhatsApp until the next save.</summary>
+    public bool CanSendLastOnWhatsApp => _lastPurchaseId > 0;
+
+    public RelayCommand AddSupplierCommand { get; }
+
+    public RelayCommand AddSupplierPlaceCommand { get; }
+
+    // ------------- owner's point F: the supplier's city on the purchase page too -------------
+
+    /// <summary>
+    /// The cities offered here. This page creates suppliers as well (the counter cannot always wait
+    /// for the Suppliers page), so a supplier born here must be able to carry a city - otherwise the
+    /// owner's "the city comes from a list" would be true on one page and false on the other.
+    /// </summary>
+    public ObservableCollection<Place> SupplierPlaces { get; } = new();
+
+    public Place? NewSupplierPlace
+    {
+        get => _newSupplierPlace;
+        set => SetProperty(ref _newSupplierPlace, value);
+    }
+
+    public string NewSupplierPlaceText
+    {
+        get => _newSupplierPlaceText;
+        set => SetProperty(ref _newSupplierPlaceText, value);
+    }
+
+    /// <summary>What the Add button said - the owner's «پرانا نام منتخب» answer, never silent.</summary>
+    public string NewSupplierPlaceStatus
+    {
+        get => _newSupplierPlaceStatus;
+        private set => SetProperty(ref _newSupplierPlaceStatus, value);
+    }
+
+    /// <summary>
+    /// Adds the typed city to the shared list and chooses it. A name that already exists - as a
+    /// supplier city or as a customer area - is REUSED; the message says which, because the owner's
+    /// whole point was "pick the old name instead of typing a second spelling".
+    /// </summary>
+    private void AddNewSupplierPlace()
+    {
+        var typed = NewSupplierPlaceText;
+        var existing = SupplierPlaces.FirstOrDefault(row =>
+            string.Equals(PlaceService.CleanName(row.Name), PlaceService.CleanName(typed), StringComparison.OrdinalIgnoreCase));
+
+        var result = _services.Places.Ensure(_user, PlaceKind.Supplier, typed);
+        if (!result.Ok || result.Value is null)
+        {
+            NewSupplierPlaceStatus = result.Error ?? "That city could not be saved.";
+            return;
+        }
+
+        ReloadSupplierPlaces();
+        NewSupplierPlace = SupplierPlaces.FirstOrDefault(row => row.Id == result.Value.Id);
+        NewSupplierPlaceText = string.Empty;
+        NewSupplierPlaceStatus = existing is not null
+            ? "پرانا نام منتخب: " + result.Value.Name + " - chosen for this supplier."
+            : "Saved: " + result.Value.Name + " - chosen for this supplier.";
+    }
+
+    private void ReloadSupplierPlaces()
+    {
+        var keep = NewSupplierPlace?.Id;
+        SupplierPlaces.Clear();
+        var list = _services.Places.List(PlaceKind.Supplier);
+        if (list.Ok && list.Value is not null)
+            foreach (var place in list.Value) SupplierPlaces.Add(place);
+        if (keep is > 0) NewSupplierPlace = SupplierPlaces.FirstOrDefault(row => row.Id == keep);
+    }
+
+    public RelayCommand RefreshCommand { get; }
+
+    public Supplier? SelectedSupplier
+    {
+        get => _selectedSupplier;
+        set => SetProperty(ref _selectedSupplier, value);
+    }
+
+    public string NewSupplierName
+    {
+        get => _newSupplierName;
+        set => SetProperty(ref _newSupplierName, value);
+    }
+
+    public string NewSupplierPhone
+    {
+        get => _newSupplierPhone;
+        set => SetProperty(ref _newSupplierPhone, value);
+    }
+
+    public string NewSupplierAgency
+    {
+        get => _newSupplierAgency;
+        set => SetProperty(ref _newSupplierAgency, value);
+    }
+
+    public string ProductSearch
+    {
+        get => _productSearch;
+        set
+        {
+            if (SetProperty(ref _productSearch, value))
+            {
+                FilterProducts();
+            }
+        }
+    }
+
+    public Product? SelectedProduct
+    {
+        get => _selectedProduct;
+        set
+        {
+            if (SetProperty(ref _selectedProduct, value) && value is not null)
+            {
+                if (!RefreshEntryAccess()) return;
+                // A failed new selection must never inherit the previous medicine's price.
+                CostText = string.Empty;
+                RetailText = string.Empty;
+                var fresh = _services.Products.Get(_user, value.Id, purpose: ProductReadPurpose.Purchase);
+                if (!fresh.Ok || fresh.Value is null)
+                {
+                    RefreshEntryAccess();
+                    SetStatus(fresh.Error ?? "The current product could not be prepared.", true);
+                    return;
+                }
+                CostText = Money.Edit(fresh.Value.CostPaisa);
+                RetailText = Money.Edit(fresh.Value.RetailPaisa);
+            }
+        }
+    }
+
+    public string Unit
+    {
+        get => _unit;
+        set => SetProperty(ref _unit, value);
+    }
+
+    public string Quantity
+    {
+        get => _quantity;
+        set => SetProperty(ref _quantity, value);
+    }
+
+    public string BatchNo
+    {
+        get => _batchNo;
+        set => SetProperty(ref _batchNo, value);
+    }
+
+    public string Expiry
+    {
+        get => _expiry;
+        set
+        {
+            if (SetProperty(ref _expiry, value))
+            {
+                OnPropertyChanged(nameof(ExpiryHint));
+                OnPropertyChanged(nameof(IsExpiryHintError));
+                OnPropertyChanged(nameof(PickedExpiryDate));
+            }
+        }
+    }
+
+    /// <summary>
+    /// The month and year drop-downs (Portion 6): medicine strips print a month, not a day.
+    /// Choosing both writes "yyyy-MM" into the box; typing stays free and blank stays allowed.
+    /// </summary>
+    public ObservableCollection<ExpiryMonth> ExpiryMonths { get; } = new();
+
+    public ObservableCollection<int> ExpiryYears { get; } = new();
+
+    public ExpiryMonth? SelectedExpiryMonth
+    {
+        get => _selectedExpiryMonth;
+        set
+        {
+            if (SetProperty(ref _selectedExpiryMonth, value))
+            {
+                ApplyMonthYear();
+            }
+        }
+    }
+
+    public int? SelectedExpiryYear
+    {
+        get => _selectedExpiryYear;
+        set
+        {
+            if (SetProperty(ref _selectedExpiryYear, value))
+            {
+                ApplyMonthYear();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The calendar aid for an exact printed day. Month forms and legacy text read back as null,
+    /// so the calendar never fights what was typed - picking a day writes "yyyy-MM-dd".
+    /// </summary>
+    public DateTime? PickedExpiryDate
+    {
+        get
+        {
+            var formats = new[] { "yyyy-MM-dd", "yyyy/MM/dd", "dd-MM-yyyy", "dd/MM/yyyy" };
+            return DateTime.TryParseExact(Expiry.Trim(), formats, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var date) ? date : null;
+        }
+        set
+        {
+            if (value is null) return;
+            SelectedExpiryMonth = null;
+            SelectedExpiryYear = null;
+            Expiry = value.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+    }
+
+    /// <summary>Live line under the box: what the text means and exactly what would be stored.</summary>
+    public string ExpiryHint =>
+        Area11.Core.Utils.Expiry.TryDescribe(Expiry, out var description)
+            ? description
+            : "Use 2027-06, 06/27 or 2027-06-30.";
+
+    public bool IsExpiryHintError => !Area11.Core.Utils.Expiry.TryDescribe(Expiry, out _);
+
+    private void PrintWindows()
+    {
+        if (_saveInProgress) { SetStatus("Wait for the current save to finish. Do not post again.", true); return; }
+        var purchaseId = _lastPurchaseId;
+        if (purchaseId <= 0) { SetStatus("Save a purchase first. This prints only the last saved invoice.", true); return; }
+        var built = _services.Purchases.BuildInvoiceDocument(purchaseId, _user);
+        if (!built.Ok || built.Value is null)
+        {
+            SetStatus(built.Error ?? "The purchase invoice could not be rebuilt.", true);
+            return;
+        }
+        PrintPreviewDoor.Show(_services, built.Value, () => _services.Purchases.BuildInvoiceDocument(purchaseId, _user));
+        SetStatus("Print preview closed.", false);
+    }
+
+    private void ApplyMonthYear()
+    {
+        if (SelectedExpiryMonth is null || SelectedExpiryYear is null) return;
+        Expiry = SelectedExpiryYear.Value.ToString(CultureInfo.InvariantCulture) + "-"
+            + SelectedExpiryMonth.Number.ToString("00", CultureInfo.InvariantCulture);
+    }
+
+    private void ClearExpiryPicks()
+    {
+        // Either pick on its own never writes the box (ApplyMonthYear needs both), so clearing
+        // through the properties is safe and keeps the drop-downs in sync.
+        SelectedExpiryMonth = null;
+        SelectedExpiryYear = null;
+    }
+
+    public string CostText
+    {
+        get => CanPrepare ? _costText : string.Empty;
+        set { if (CanPrepare) SetProperty(ref _costText, value); }
+    }
+
+    public string RetailText
+    {
+        get => _retailText;
+        set => SetProperty(ref _retailText, value);
+    }
+
+    public bool IsSample
+    {
+        get => _isSample;
+        set => SetProperty(ref _isSample, value);
+    }
+
+    public string PaidText
+    {
+        get => CanPrepare ? _paidText : string.Empty;
+        set { if (CanPrepare) SetProperty(ref _paidText, value); }
+    }
+
+    /// <summary>How the "paid now" money leaves the shop - the same three ways the Suppliers page pays with.</summary>
+    public IReadOnlyList<string> Methods { get; } = SupplierLedgerService.PaymentMethods;
+
+    public string PaidMethod
+    {
+        get => _paidMethod;
+        set
+        {
+            if (!SetProperty(ref _paidMethod, value)) return;
+            WalletTag = null;
+            OnPropertyChanged(nameof(IsOnlinePayment));
+        }
+    }
+
+    public bool IsOnlinePayment => PaidMethod == "online" && CanPrepare;
+    public ObservableCollection<string> WalletTags { get; } = new()
+        { OnlineLedgerService.Easypaisa, OnlineLedgerService.JazzCash, OnlineLedgerService.Bank };
+    public string? WalletTag
+    {
+        get => _walletTag;
+        set => SetProperty(ref _walletTag, value);
+    }
+
+    public string StatusMessage
+    {
+        get => _statusMessage;
+        private set => SetProperty(ref _statusMessage, value);
+    }
+
+    public bool IsStatusError
+    {
+        get => _isStatusError;
+        private set => SetProperty(ref _isStatusError, value);
+    }
+
+    public bool CanPrepare => _entryAllowed;
+
+    public string EntryAccessMessage => _entryAccessMessage;
+
+    public string TotalText => CanPrepare
+        ? Money.Format(Lines.Where(line => !line.IsSample).Sum(line => line.LineTotalPaisa)) : "hidden";
+
+    /// <summary>Next-interaction/nominal timer mask. Keep unsaved amounts privately; never replace with0.</summary>
+    public bool RefreshEntryAccess()
+    {
+        var access = _services.Purchases.CheckEntryAccess(_user);
+        var wasAllowed = _entryAllowed;
+        _entryAllowed = access.Ok;
+        _entryAccessMessage = access.Ok ? string.Empty
+            : "Purchase preparation is locked. Unsaved work is kept; restore View Purchase Cost, the main switch and page access, then review it.";
+        foreach (var line in Lines) line.CostVisible = access.Ok;
+        OnPropertyChanged(nameof(CanPrepare));
+        OnPropertyChanged(nameof(EntryAccessMessage));
+        OnPropertyChanged(nameof(IsOnlinePayment));
+        OnPropertyChanged(nameof(CostText));
+        OnPropertyChanged(nameof(PaidText));
+        OnPropertyChanged(nameof(TotalText));
+        if (!access.Ok) SetStatus(access.Error ?? _entryAccessMessage, true);
+        else if (!wasAllowed) SetStatus("Purchase preparation is available. Review any unsaved work before saving.", false);
+        return access.Ok;
+    }
+
+    /// <summary>
+    /// Portion 7 (D-127): related suppliers on top - the preferred ones first, then the ones with
+    /// genuine purchase history (freshest first) - and everybody else underneath in the usual name
+    /// order. **Nobody is hidden and nobody is refused.** A read problem leaves the ordinary
+    /// alphabetical list untouched.
+    /// </summary>
+    private IEnumerable<Supplier> OrderForPurchasePicker(List<Supplier> alphabetical)
+    {
+        var ranks = _services.Products.GetSupplierDirectoryRanks();
+        if (!ranks.Ok || ranks.Value is null)
+        {
+            return alphabetical;
+        }
+
+        var byId = ranks.Value.ToDictionary(row => row.SupplierId);
+
+        return alphabetical
+            .OrderBy(supplier => byId.TryGetValue(supplier.Id, out var rank)
+                ? (rank.IsPreferred ? 0 : 1)
+                : 2)
+            .ThenByDescending(supplier => byId.TryGetValue(supplier.Id, out var rank) ? rank.LastPurchasedAt : null,
+                StringComparer.Ordinal)
+            .ThenBy(supplier => supplier.Name, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private void LoadLookups()
+    {
+        _lastLookupsSucceeded = false;
+        if (!RefreshEntryAccess()) return;
+        foreach (var tag in _services.Sales.KnownOnlineTags())
+            if (!WalletTags.Contains(tag)) WalletTags.Add(tag);
+        // Point F: the city dropdown is filled from the shared list beside the suppliers.
+        ReloadSupplierPlaces();
+        var suppliers = _services.Partners.GetSuppliers(_user);
+        Suppliers.Clear();
+        if (!suppliers.Ok || suppliers.Value is null)
+        {
+            SelectedSupplier = null;
+            _catalog.Clear();
+            FilteredProducts.Clear();
+            SelectedProduct = null;
+            SetStatus(suppliers.Error ?? "Suppliers could not be loaded.", true);
+            return;
+        }
+        if (suppliers.Ok && suppliers.Value is not null)
+        {
+            foreach (var supplier in OrderForPurchasePicker(suppliers.Value))
+            {
+                Suppliers.Add(supplier);
+            }
+        }
+
+        var supplierId = SelectedSupplier?.Id;
+        SelectedSupplier = Suppliers.FirstOrDefault(item => item.Id == supplierId) ?? Suppliers.FirstOrDefault();
+
+        var products = _services.Products.Search(_user, purpose: ProductReadPurpose.Purchase);
+        _catalog.Clear();
+        if (!products.Ok || products.Value is null)
+        {
+            FilteredProducts.Clear();
+            SelectedProduct = null;
+            SetStatus(products.Error ?? "Products could not be loaded.", true);
+            return;
+        }
+        if (products.Ok && products.Value is not null)
+        {
+            _catalog.AddRange(products.Value);
+
+            // Portion 17: the picker and the lines show the same covers as the Counter.
+            foreach (var product in _catalog)
+            {
+                product.PhotoPath = _services.Photos.CoverPath(product.PhotoFileName);
+            }
+        }
+
+        FilterProducts();
+        _lastLookupsSucceeded = CanPrepare;
+    }
+
+    private void FilterProducts()
+    {
+        if (!RefreshEntryAccess()) return;
+        var term = ProductSearch.Trim();
+        FilteredProducts.Clear();
+
+        foreach (var product in _catalog)
+        {
+            if (PackagingPolicy.Matches(product, term))
+            {
+                FilteredProducts.Add(product);
+            }
+        }
+
+        if (SelectedProduct is null || !FilteredProducts.Contains(SelectedProduct))
+        {
+            SelectedProduct = FilteredProducts.FirstOrDefault();
+        }
+    }
+
+    private void AddSupplier()
+    {
+        if (!RefreshEntryAccess()) return;
+        if (!NewSupplierEditor.LoadedSuccessfully)
+        {
+            SetStatus("Supplier extra fields could not be loaded. Reopen the purchase page.", true);
+            return;
+        }
+        if (!_newSupplierSave.TryBegin())
+        {
+            SetStatus("Verify the previous supplier creation before reopening Purchases. Do not add it again.", true);
+            return;
+        }
+        try
+        {
+            var result = _services.Partners.CreateSupplier(_user, NewSupplierName, NewSupplierPhone, NewSupplierAgency,
+                NewSupplierEditor.AnswerValues(), NewSupplierEditor.StagedPhotoForSave(),
+                placeId: NewSupplierPlace?.Id);
+            if (!result.Ok)
+            {
+                _newSupplierSave.ObserveFailure(result);
+                SetStatus(result.Error ?? "The supplier save outcome is unconfirmed. Verify before retrying.", true);
+                return;
+            }
+            _newSupplierSave.AcknowledgeCommit();
+            NewSupplierName = string.Empty;
+            NewSupplierPhone = string.Empty;
+            NewSupplierAgency = string.Empty;
+            NewSupplierPlace = null;
+            NewSupplierPlaceText = string.Empty;
+            NewSupplierPlaceStatus = string.Empty;
+            NewSupplierEditor.LoadNew();
+            LoadLookups();
+            SelectedSupplier = Suppliers.FirstOrDefault(supplier => supplier.Id == result.Value);
+            if (!_lastLookupsSucceeded || SelectedSupplier?.Id != result.Value || !NewSupplierEditor.LoadedSuccessfully)
+            {
+                SetStatus("SAVED. Supplier #" + result.Value + " was created, but could not be selected. Verify the list before reopening Purchases; do not add it again. Purchase lines were not cleared.", true);
+                return;
+            }
+            SetStatus("Supplier added.", false);
+            _newSupplierSave.CompleteReset();
+        }
+        catch (Exception exception)
+        {
+            _newSupplierSave.ObserveException();
+            _services.Log.Error("Purchase supplier creation did not finish its UI flow.", exception);
+            SetStatus(_newSupplierSave.WasAcknowledged
+                ? "SAVED. The supplier was created, but Purchases did not finish refreshing. Verify before reopening; do not add it again. Purchase lines were not cleared."
+                : "Supplier save outcome is unconfirmed. Verify records and gallery before reopening; do not add it again. Purchase lines were not cleared.", true);
+        }
+    }
+
+    private void AddLine()
+    {
+        if (!RefreshEntryAccess()) return;
+        if (SelectedProduct is null)
+        {
+            SetStatus("Select a product first.", true);
+            return;
+        }
+
+        if (!Qty.TryParse(Quantity, out var quantity) || quantity <= 0)
+        {
+            SetStatus("Quantity must be greater than zero.", true);
+            return;
+        }
+
+        if (!Money.TryParse(CostText, out var cost) || !Money.TryParse(RetailText, out var retail))
+        {
+            SetStatus("Cost and retail must be numbers in rupees.", true);
+            return;
+        }
+
+        if (Expiry.Trim().Length > 0 && !Area11.Core.Utils.Expiry.TryNormalize(Expiry, out _, out _))
+        {
+            SetStatus("Expiry must look like 2027-06, 06/27 or 2027-06-30.", true);
+            return;
+        }
+
+        var currentProduct = _services.Products.Get(_user, SelectedProduct.Id, purpose: ProductReadPurpose.Purchase);
+        if (!currentProduct.Ok || currentProduct.Value is null)
+        {
+            RefreshEntryAccess();
+            SetStatus(currentProduct.Error ?? "The current product could not be prepared.", true);
+            return;
+        }
+        var unitsPerSelected = currentProduct.Value.QuantityPerSelectedUnit(Unit);
+
+        Lines.Add(new PurchaseLineRow
+        {
+            ProductId = SelectedProduct.Id,
+            ProductName = SelectedProduct.Name,
+            Unit = Unit,
+            Quantity = quantity,
+            QtyBase = quantity * unitsPerSelected,
+            BatchNo = BatchNo.Trim(),
+            Expiry = Expiry.Trim(),
+            CostPaisa = Money.ToPaisa(cost),
+            RetailPaisa = Money.ToPaisa(retail),
+            IsSample = IsSample,
+            PhotoPath = SelectedProduct.PhotoPath
+        });
+
+        BatchNo = string.Empty;
+        Expiry = string.Empty;
+        ClearExpiryPicks();
+        Quantity = "1";
+        IsSample = false;
+        OnPropertyChanged(nameof(TotalText));
+        SetStatus("Line added.", false);
+    }
+
+    private void RemoveLast()
+    {
+        if (Lines.Count == 0)
+        {
+            return;
+        }
+
+        Lines.RemoveAt(Lines.Count - 1);
+        OnPropertyChanged(nameof(TotalText));
+    }
+
+    private void Save()
+    {
+        if (_saveInProgress) return;
+        _saveInProgress = true;
+        try
+        {
+            if (!RefreshEntryAccess()) return;
+            if (RefuseUnsafeEntry()) return;
+            if (SelectedSupplier is null)
+            {
+                SetStatus("Select or add a supplier first.", true);
+                return;
+            }
+
+            if (Lines.Count == 0)
+            {
+                SetStatus("Add at least one line.", true);
+                return;
+            }
+
+            if (!Money.TryParse(PaidText, out var paid))
+            {
+                SetStatus("Paid amount must be a number.", true);
+                return;
+            }
+
+            var input = new PurchaseInput
+            {
+                SupplierId = SelectedSupplier.Id,
+                PaidPaisa = Money.ToPaisa(paid),
+                PaidMethod = PaidMethod, WalletTag = IsOnlinePayment ? WalletTag : null,
+                CustomAnswers = DocEditor.AnswerValues().ToDictionary(pair => pair.Key, pair => pair.Value),
+                Lines = Lines.Select(line => new PurchaseLineInput
+                {
+                    ProductId = line.ProductId,
+                    Unit = line.Unit,
+                    Quantity = line.Quantity,
+                    BatchNo = line.BatchNo,
+                    Expiry = line.Expiry,
+                    CostPaisa = line.CostPaisa,
+                    RetailPaisa = line.RetailPaisa,
+                    IsSample = line.IsSample
+                }).ToList()
+            };
+
+            var check = PurchaseCashConfirmation.Review(_services, _user, input);
+            if (!check.Ok) { SetStatus(check.Error ?? "Purchase not posted.", true); return; }
+            if (!RefreshEntryAccess() || RefuseUnsafeEntry()) return;
+            var wasDraft = _openDraftId > 0;
+            if (_openDraftId <= 0 && !StorePurchaseDraft(input)) return;
+            var result = _services.Drafts.PostPurchase(_user, _openDraftId, input, _openDraftVersion);
+            if (!result.Ok)
+            {
+                if (result.EditVersion is not null) _openDraftVersion = result.EditVersion;
+                RefreshEntryAccess();
+                SetStatus(result.Error ?? "The purchase could not be saved.", true);
+                return;
+            }
+
+            var purchase = result.Value;
+            _committedEntryNeedsReset = true;
+            // Consume the committed draft ID before any binding/receipt callback can reenter.
+            _openDraftId = 0;
+            _openDraftVersion = null;
+            _lastPurchaseId = 0;
+            _lastPurchaseCode = string.Empty;
+            try
+            {
+                // Never leave the committed delivery available to resubmit after printer failure.
+                Lines.Clear();
+                PaidText = string.Empty;
+                PaidMethod = "cash";
+                if (purchase is null) throw new InvalidOperationException("Acknowledged purchase has no result document.");
+                _lastPurchaseId = purchase.PurchaseId;
+                _lastPurchaseCode = purchase.Code;
+                OnPropertyChanged(nameof(HasOpenDraft));
+                OnPropertyChanged(nameof(CanSendLastOnWhatsApp));
+                OnPropertyChanged(nameof(TotalText));
+                DocEditor.LoadNew();
+                LoadLookups();
+                if (!_lastLookupsSucceeded || !DocEditor.LoadedSuccessfully || !RefreshEntryAccess())
+                {
+                    SetStatus("SAVED. Purchase was stored, but the entry page could not refresh. Do not receive or post this delivery again; refresh and check purchase history.", true);
+                    return;
+                }
+                _committedEntryNeedsReset = false;
+                var warnings = purchase.Warnings.Count > 0 ? "  ⚠ " + string.Join(" ", purchase.Warnings) : string.Empty;
+                SetStatus($"SAVED. {purchase.Code}{(wasDraft ? " - its draft is posted" : string.Empty)} — {purchase.TotalLabel}.{warnings}", purchase.Warnings.Count > 0);
+                PrintInvoice(purchase.PurchaseId, purchase.Code);
+                if (warnings.Length > 0 && !StatusMessage.Contains(warnings, StringComparison.Ordinal))
+                    SetStatus(StatusMessage + warnings, true);
+            }
+            catch (Exception exception)
+            {
+                _services.Log.Error("Purchase was committed but its entry page or invoice could not finish.", exception);
+                SetStatus("SAVED. Purchase was stored, but the page or invoice could not finish. Do not receive or post this delivery again; refresh and check purchase history before reprinting.", true);
+            }
+        }
+        finally { _saveInProgress = false; }
+    }
+
+    /// <summary>
+    /// The just-saved invoice to WhatsApp: the invoice text in the message, the same invoice as a
+    /// PDF file. The invoice is read back from the database, so it matches the black box.
+    /// </summary>
+    private void SendLastOnWhatsApp()
+    {
+        if (_lastPurchaseId <= 0)
+        {
+            SetStatus("Save a purchase first.", true);
+            return;
+        }
+
+        var document = _services.Purchases.BuildInvoiceDocument(_lastPurchaseId, _user);
+        if (!document.Ok || document.Value is null)
+        {
+            SetStatus(document.Error ?? "The invoice could not be prepared.", true);
+            return;
+        }
+
+        var sent = WhatsAppFlow.Send(_services, null, document.Value.PlainText,
+            document.Value);
+        SetStatus(sent.Message, !sent.Ok);
+    }
+
+    private void PrintInvoice(int purchaseId, string code)
+    {
+        if (!_services.Settings.GetBool("printer.autoPrint", true))
+        {
+            return;
+        }
+
+        var document = _services.Purchases.BuildInvoiceDocument(purchaseId, _user);
+        if (!document.Ok || document.Value is null)
+        {
+            SetStatus("SAVED. " + code + " invoice could not be prepared. Do not post the delivery again: " + (document.Error ?? "unknown reason"), true);
+            return;
+        }
+
+        var printed = _services.Printer.Print(document.Value);
+        if (!printed.Ok)
+        {
+            SetStatus($"SAVED. {code}. Do not post the delivery again. The printer did not answer: {printed.Error}", true);
+        }
+    }
+
+    /// <summary>
+    /// Parks the delivery as a shared draft. The supplier may be unchosen and quantities rough:
+    /// finishing is the next person's job, not saving's.
+    /// </summary>
+    private void SavePurchaseDraft()
+    {
+        if (!RefreshEntryAccess()) return;
+        if (_saveInProgress || RefuseUnsafeEntry()) return;
+        if (Lines.Count == 0)
+        {
+            SetStatus("Add at least one line.", true);
+            return;
+        }
+
+        if (!Money.TryParse(PaidText, out var paid))
+        {
+            SetStatus("Paid amount must be a number.", true);
+            return;
+        }
+
+        var input = new PurchaseInput
+        {
+            SupplierId = SelectedSupplier?.Id ?? 0,
+            PaidPaisa = Money.ToPaisa(paid),
+            PaidMethod = PaidMethod, WalletTag = IsOnlinePayment ? WalletTag : null,
+            CustomAnswers = DocEditor.AnswerValues().ToDictionary(pair => pair.Key, pair => pair.Value),
+            Lines = Lines.Select(line => new PurchaseLineInput
+            {
+                ProductId = line.ProductId,
+                Unit = line.Unit,
+                Quantity = line.Quantity,
+                BatchNo = line.BatchNo,
+                Expiry = line.Expiry,
+                CostPaisa = line.CostPaisa,
+                RetailPaisa = line.RetailPaisa,
+                IsSample = line.IsSample
+            }).ToList()
+        };
+
+        if (StorePurchaseDraft(input))
+            SetStatus("Draft saved. The delivery remains linked to the same shared draft.", false);
+    }
+
+    private bool RefuseUnsafeEntry()
+    {
+        if (!_draftSaveNeedsVerification && !_draftReconstructionFailed && !_committedEntryNeedsReset) return false;
+        SetStatus(_committedEntryNeedsReset
+            ? "SAVED. This delivery was stored but the page could not reset. Do not save it again. Verify purchase history, then reopen the page."
+            : _draftReconstructionFailed
+                ? "Draft reconstruction failed. Do not save a partial delivery. Reopen the page and recover the saved work from Drafts."
+                : "Draft saving is unconfirmed. No posting was started. Check shared Drafts before creating another copy; reopen the page after verification.", true);
+        return true;
+    }
+
+    private bool StorePurchaseDraft(PurchaseInput input)
+    {
+        _draftSaveNeedsVerification = true;
+        try
+        {
+            var saved = _openDraftId > 0
+                ? _services.Drafts.SavePurchaseDraft(_user, input, _openDraftId, _openDraftVersion)
+                : _services.Drafts.SavePurchaseDraft(_user, input);
+            if (!saved.Ok || saved.Value is not { Id: > 0 })
+            {
+                _draftSaveNeedsVerification = !saved.NoCommitConfirmed;
+                SetStatus(saved.Error ?? "Draft saving could not be confirmed. Check shared Drafts before retrying.", true);
+                return false;
+            }
+            _openDraftId = saved.Value.Id;
+            _openDraftVersion = saved.Value.EditVersion;
+            _draftSaveNeedsVerification = false;
+            OnPropertyChanged(nameof(HasOpenDraft));
+            return true;
+        }
+        catch (Exception exception)
+        {
+            _services.Log.Error("Draft saving/linking failed; no purchase posting was started by this call.", exception);
+            SetStatus("Draft saving/linking could not finish. No posting was started. Check shared Drafts before making another copy.", true);
+            return false;
+        }
+    }
+
+    private void OpenDrafts() =>
+        DraftsWindowDoor.Show(_services, _user, DraftType.Purchase, OpenPurchaseDraft);
+
+    /// <summary>
+    /// Loads a draft onto the page for review. Choosing the supplier and correcting lines happen
+    /// here; saving posts the draft through the same guarded Create.
+    /// </summary>
+    public void OpenPurchaseDraft(int draftId)
+    {
+        if (!RefreshEntryAccess()) return;
+        if (_saveInProgress || RefuseUnsafeEntry()) return;
+        if (Lines.Count > 0 || _openDraftId > 0)
+        {
+            SetStatus("Save or remove the current lines before opening a draft.", true);
+            return;
+        }
+
+        var opened = _services.Drafts.OpenPurchase(_user, draftId);
+        if (!opened.Ok || opened.Value is null)
+        {
+            RefreshEntryAccess();
+            SetStatus(opened.Error ?? "The draft could not be opened.", true);
+            return;
+        }
+
+        var input = opened.Value;
+        _openDraftId = draftId;
+        _openDraftVersion = opened.EditVersion;
+        _draftReconstructionFailed = true;
+        try
+        {
+            SelectedSupplier = input.SupplierId > 0
+                ? Suppliers.FirstOrDefault(supplier => supplier.Id == input.SupplierId)
+                : null;
+            PaidText = input.PaidPaisa > 0 ? Money.Edit(input.PaidPaisa) : string.Empty;
+            // An old draft has no method stored; it was written when everything was cash.
+            var draftMethod = (input.PaidMethod ?? "cash").Trim().ToLowerInvariant();
+            PaidMethod = draftMethod is "cash" or "online" or "card" ? draftMethod : "cash";
+
+            var tag = input.WalletTag?.Trim().ToLowerInvariant();
+            if (IsOnlinePayment && !string.IsNullOrEmpty(tag) && !WalletTags.Contains(tag)) WalletTags.Add(tag);
+            WalletTag = IsOnlinePayment ? tag : null;
+
+            var skipped = 0;
+            Lines.Clear();
+            foreach (var line in input.Lines)
+            {
+                var product = _catalog.FirstOrDefault(item => item.Id == line.ProductId);
+                var name = product?.Name ?? "Unknown product";
+                var unitsPerSelected = product is null ? 1 : product.QuantityPerSelectedUnit(line.Unit);
+                if (product is null)
+                {
+                    skipped++;
+                }
+                Lines.Add(new PurchaseLineRow
+                {
+                    ProductId = line.ProductId,
+                    ProductName = name,
+                    Unit = line.Unit,
+                    Quantity = line.Quantity,
+                    QtyBase = line.Quantity * unitsPerSelected,
+                    BatchNo = line.BatchNo,
+                    Expiry = line.Expiry,
+                    CostPaisa = line.CostPaisa,
+                    RetailPaisa = line.RetailPaisa,
+                    IsSample = line.IsSample,
+                    PhotoPath = product?.PhotoPath
+                });
+            }
+
+            OnPropertyChanged(nameof(HasOpenDraft));
+            DocEditor.SetAnswers(input.CustomAnswers);
+            OnPropertyChanged(nameof(TotalText));
+            SetStatus(SelectedSupplier is null
+                ? "Draft opened - choose a supplier, review the lines, then save."
+                : skipped == 0
+                    ? "Draft opened. Review the lines, then save."
+                    : "Draft opened, but " + skipped + " line(s) carry an unknown product - check before saving.",
+                skipped > 0);
+            _draftReconstructionFailed = skipped > 0;
+        }
+        catch (Exception exception)
+        {
+            _services.Log.Error("Purchase draft reconstruction failed; its saved payload remains on disk.", exception);
+            SetStatus("Draft reconstruction failed. Do not save a partial delivery; reopen the page and recover it from Drafts.", true);
+        }
+    }
+
+    private void SetStatus(string message, bool isError)
+    {
+        StatusMessage = message;
+        IsStatusError = isError;
+    }
+}
+
+public sealed class PurchaseLineRow : ObservableObject
+{
+    private bool _costVisible = true;
+
+    public bool CostVisible
+    {
+        get => _costVisible;
+        set { if (SetProperty(ref _costVisible, value)) OnPropertyChanged(nameof(CostText)); }
+    }
+
+    public int ProductId { get; init; }
+
+    public string ProductName { get; init; } = string.Empty;
+
+    public string Unit { get; init; } = "box";
+
+    public double Quantity { get; init; }
+
+    public double QtyBase { get; init; }
+
+    public string BatchNo { get; init; } = string.Empty;
+
+    public string Expiry { get; init; } = string.Empty;
+
+    public long CostPaisa { get; init; }
+
+    public long RetailPaisa { get; init; }
+
+    public bool IsSample { get; init; }
+
+    /// <summary>Portion 17: the cover copied from the picked catalog product - display only.</summary>
+    public string? PhotoPath { get; init; }
+
+    public bool HasNoPhoto => string.IsNullOrWhiteSpace(PhotoPath);
+
+    public long LineTotalPaisa => IsSample ? 0 : Calc.Round(CostPaisa * QtyBase);
+
+    public string QuantityText => $"{Qty.Format(Quantity)} {Packs.Display(Unit)}";
+
+    public string CostText => !CostVisible ? "hidden" : IsSample ? "sample" : Money.Format(LineTotalPaisa);
+}
