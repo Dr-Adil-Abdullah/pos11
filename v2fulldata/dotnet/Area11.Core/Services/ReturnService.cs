@@ -436,11 +436,11 @@ LIMIT 100;",
 INSERT INTO sale_returns(date, sale_id, sale_item_id, product_id, batch_id, qty_base, refund_paisa,
                          restock, reason, user_id, created_at, qcode, disposition,
                          qty_entered, unit_sold, note, cash_refund_paisa, credit_reduced_paisa, code,
-                         online_refund_paisa, refund_method, refund_tag)
+                         online_refund_paisa, refund_method, refund_tag, unsettled_paisa)
 VALUES(@date, @saleId, @itemId, @productId, @batchId, @qtyBase, @refund,
        @restock, @reason, @userId, @at, @qcode, @disposition,
        @qtyEntered, @unitSold, @note, @cash, @credit, @code,
-       @online, @method, @tag);",
+       @online, @method, @tag, @online);",
                 new
                 {
                     date = stamp,
@@ -1004,6 +1004,9 @@ WHERE o.return_id = @id AND o.direction = 'out' LIMIT 1;", new { id = returnId }
                     return ServiceResult<ReturnResult>.Fail(written.Error
                         ?? "The refund could not be written to the online book. Nothing was written.");
                 }
+
+                _db.Execute(connection, "UPDATE sale_returns SET unsettled_paisa = 0 WHERE id = @id;",
+                    new { id = returnId });
 
                 _audit.Record(connection, reader, "Returns", "refund_paid_online", "sale_returns",
                     returnId.ToString(CultureInfo.InvariantCulture),

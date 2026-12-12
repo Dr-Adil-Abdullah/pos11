@@ -32,6 +32,7 @@ jobs:
       DOTNET_NOLOGO: '1'
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
       PYTHONUTF8: '1'
+      Area11EnableSafeCashDisputes: 'true'
     defaults:
       run:
         working-directory: v2fulldata
@@ -56,17 +57,17 @@ jobs:
 
       - name: Restore
         shell: pwsh
-        run: dotnet restore Area11.sln
+        run: dotnet restore Area11.sln -p:Area11EnableSafeCashDisputes=true
 
       - name: Build Release
         shell: pwsh
-        run: dotnet build Area11.sln --no-restore -c Release
+        run: dotnet build Area11.sln --no-restore -c Release -p:Area11EnableSafeCashDisputes=true
 
       - name: Run synthetic tests
         id: synthetic-tests
         continue-on-error: true
         shell: pwsh
-        run: dotnet test dotnet/Area11.Tests/Area11.Tests.csproj --no-build -c Release --logger "trx;LogFileName=area11.trx" --logger "console;verbosity=normal" --results-directory TestResults
+        run: dotnet test dotnet/Area11.Tests/Area11.Tests.csproj --no-build -c Release -p:Area11EnableSafeCashDisputes=true --logger "trx;LogFileName=area11.trx" --logger "console;verbosity=normal" --results-directory TestResults
 
       - name: Report test failures
         if: always()
@@ -92,13 +93,13 @@ jobs:
 
       - name: WPF page-renderer smoke
         shell: pwsh
-        run: dotnet run --project tools/WindowsPrintSmoke/WindowsPrintSmoke.csproj -c Release
+        run: dotnet run --project tools/WindowsPrintSmoke/WindowsPrintSmoke.csproj -c Release -p:Area11EnableSafeCashDisputes=true
 
       - name: Publish self-contained Windows application
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          dotnet publish dotnet/Area11.Desktop/Area11.Desktop.csproj -c Release -r win-x64 --self-contained true -o dist/Area11
+          dotnet publish dotnet/Area11.Desktop/Area11.Desktop.csproj -c Release -r win-x64 --self-contained true -p:Area11EnableSafeCashDisputes=true -o dist/Area11
           if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
           if (!(Test-Path dist/Area11/Area11.exe)) { throw 'Published Area11.exe is missing.' }
 
