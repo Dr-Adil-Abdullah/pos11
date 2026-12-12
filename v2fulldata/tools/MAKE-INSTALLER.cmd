@@ -40,7 +40,7 @@ echo   ==========================================================
 echo.
 echo   [1/5] Building a self-contained Area11 (about two minutes)...
 echo.
-dotnet publish "dotnet\Area11.Desktop\Area11.Desktop.csproj" -c Release -r win-x64 --self-contained true -o "dist\Area11"
+dotnet publish "dotnet\Area11.Desktop\Area11.Desktop.csproj" -c Release -r win-x64 --self-contained true -p:Area11EnableSafeCashDisputes=true -o "dist\Area11"
 if errorlevel 1 (
     echo.
     echo   ==========================================================
