@@ -216,7 +216,7 @@ set "PROJLOG=%CD%\build-projects.txt"
 del /q "%BUILDLOG%" 2>nul
 del /q "%ERRLOG%" 2>nul
 
-dotnet build Area11.sln -v minimal > "%BUILDLOG%" 2>&1
+dotnet build Area11.sln -p:Area11EnableSafeCashDisputes=true -v minimal > "%BUILDLOG%" 2>&1
 if errorlevel 1 goto :buildfailed
 
 echo        BUILD OK - the program was compiled.
