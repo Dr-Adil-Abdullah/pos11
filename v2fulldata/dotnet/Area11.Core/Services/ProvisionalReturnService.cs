@@ -318,7 +318,7 @@ ORDER BY i.id;", new { id = provisionalId });
                 {
                     throw new ValidationException("No bill found with the number " + clean + ".");
                 }
-                SaleExceptionService.RequireSaleNotDisputed(_db, connection, sale.Id);
+                SaleExceptionGuard.RequireSaleNotDisputed(_db, connection, sale.Id);
 
                 if (oldLink && row.LinkedSaleId is int previousSaleId && previousSaleId != sale.Id)
                 {

@@ -17,7 +17,7 @@ namespace Area11.Core.Utils;
 public static class BuildInfo
 {
     /// <summary>Version shown in the sign-in label, window title, and build reports.</summary>
-    public const string Version = "0.175.3";
+    public const string Version = "0.175.4";
 
     /// <summary>The release's short identity, also used in the visible product wordmark.</summary>
     public const string CodeName = "Rose";
@@ -31,7 +31,7 @@ public static class BuildInfo
     /// <summary>Very light tint used for stripes and badges.</summary>
     public const string BrandSoftHex = "#F6E8ED";
 
-    public const string ReleasedOn = "2026-12-11";
+    public const string ReleasedOn = "2026-12-12";
 
     /// <summary>The compact release identifier the owner can read on the screen.</summary>
     public static string Label => $"v{Version} · {CodeName}";
