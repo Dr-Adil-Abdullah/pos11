@@ -1,4 +1,4 @@
-﻿using Area11.Core.Models;
+using Area11.Core.Models;
 using Area11.Core.Services;
 using Area11.Core.Utils;
 
@@ -20,7 +20,8 @@ public enum DashboardLink
     Payable,
 
     /// <summary>The drawer page itself - the "Cash drawer" button goes here (owner, 2026-11-30).</summary>
-    Shift
+    Shift,
+    OpenDisputes
 }
 
 public sealed class DashboardViewModel : ObservableObject, IEmptyPage

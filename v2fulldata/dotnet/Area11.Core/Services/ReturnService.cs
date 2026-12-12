@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Area11.Core.Data;
 using Area11.Core.Models;
 using Area11.Core.Utils;
@@ -343,6 +343,7 @@ LIMIT 100;",
             saleId = input.SaleId,
             lines,
             reason = (input.Reason ?? string.Empty).Trim().ToLowerInvariant(),
+            confirmCustomerKhataOffset = input.ConfirmCustomerKhataOffset,
             restock = input.Restock,
             note = (input.Note ?? string.Empty).Trim()
         };
@@ -773,8 +774,11 @@ VALUES(@productId, @batchId, 'return_in', @qty, 'sale_return', @returnOf, @code,
             var bill = settlement.Bill(sale.Id) ?? throw new ValidationException(
                 "This bill's khata history could not be found, so the refund was not calculated.");
 
-            creditCap = Math.Min(remainingValue, Math.Max(0, bill.CreditRemainingPaisa));
-            cashCap = remainingValue - creditCap;
+            creditCap = input.ConfirmCustomerKhataOffset
+                ? Math.Min(remainingValue, Math.Max(0, bill.CreditRemainingPaisa)) : 0;
+            cashCap = input.ConfirmCustomerKhataOffset
+                ? remainingValue - creditCap
+                : Math.Min(remainingValue, Math.Max(0, sale.PaidPaisa - sale.CashRefundedPaisa));
         }
         else
         {
@@ -847,6 +851,75 @@ VALUES(@productId, @batchId, 'return_in', @qty, 'sale_return', @returnOf, @code,
             RefundablePaisa = cashCap + creditCap,
             Warnings = warnings
         };
+    }
+
+    /// <summary>Returns online refunds still awaiting a wallet payout, grouped by return receipt.</summary>
+    public ServiceResult<List<PendingOnlineRefund>> PendingOnlineRefunds(User? user)
+    {
+        try
+        {
+            using var connection = _db.Open();
+            RequirePostingReader(connection, user);
+            var rows = _db.Query<PendingRefundReadRow>(connection, @"
+SELECT r.id AS ReturnId, IFNULL(r.code, '') AS ReturnCode,
+       IFNULL(s.code, '') AS SaleCode, IFNULL(r.date, '') AS Date,
+       SUM(IFNULL(r.online_refund_paisa, 0)) AS AmountPaisa,
+       SUM(IFNULL(r.unsettled_paisa, 0)) AS UnsettledPaisa,
+       COUNT(DISTINCT NULLIF(lower(trim(IFNULL(r.refund_tag, ''))), '')) AS WalletCount,
+       MIN(lower(trim(IFNULL(r.refund_tag, '')))) AS WalletTag,
+       (SELECT COUNT(*) FROM online_entries o WHERE o.return_id = r.id AND o.direction = 'out') AS PayoutCount,
+       (SELECT IFNULL(SUM(o.amount_paisa), 0) FROM online_entries o WHERE o.return_id = r.id AND o.direction = 'out') AS PaidPaisa,
+       (SELECT COUNT(DISTINCT lower(trim(o.tag))) FROM online_entries o WHERE o.return_id = r.id AND o.direction = 'out') AS PaidWalletCount,
+       (SELECT MIN(lower(trim(o.tag))) FROM online_entries o WHERE o.return_id = r.id AND o.direction = 'out') AS PaidWallet
+FROM sale_returns r JOIN sales s ON s.id = r.sale_id
+WHERE lower(IFNULL(r.refund_method, '')) = 'online' AND IFNULL(r.online_refund_paisa, 0) > 0
+GROUP BY r.id, r.code, s.code, r.date
+HAVING SUM(IFNULL(r.unsettled_paisa, 0)) > 0 OR COUNT(*) > 0
+ORDER BY r.date, r.id;");
+
+            var today = TimeSource.Now.Date;
+            var pending = new List<PendingOnlineRefund>();
+            foreach (var row in rows)
+            {
+                var fullyPaid = row.PayoutCount > 0 && row.PaidPaisa == row.AmountPaisa;
+                if (fullyPaid) continue;
+                var tagMismatch = row.WalletCount > 1 || row.PaidWalletCount > 1
+                    || (row.PayoutCount > 0 && !string.Equals(row.WalletTag, row.PaidWallet, StringComparison.OrdinalIgnoreCase));
+                var amountMismatch = row.PaidPaisa > 0 && row.PaidPaisa + row.UnsettledPaisa != row.AmountPaisa;
+                var age = DateTime.TryParse(row.Date, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var date)
+                    ? Math.Max(0, (today - date.Date).Days) : 0;
+                pending.Add(new PendingOnlineRefund
+                {
+                    ReturnId = row.ReturnId, ReturnCode = row.ReturnCode, SaleCode = row.SaleCode,
+                    Date = row.Date, WalletTag = row.WalletTag, AmountPaisa = row.UnsettledPaisa,
+                    UnsettledPaisa = row.UnsettledPaisa, OnlineLineCount = row.PayoutCount,
+                    HasWalletMismatch = tagMismatch, HasAmountMismatch = amountMismatch, AgeDays = age
+                });
+            }
+            return ServiceResult<List<PendingOnlineRefund>>.Success(pending);
+        }
+        catch (ValidationException exception) { return ServiceResult<List<PendingOnlineRefund>>.Fail(exception.Message); }
+        catch (Exception exception)
+        {
+            _log.Error("Pending online refunds could not be loaded.", exception);
+            return ServiceResult<List<PendingOnlineRefund>>.Fail("Pending online refunds could not be loaded.");
+        }
+    }
+
+    private sealed class PendingRefundReadRow
+    {
+        public int ReturnId { get; set; }
+        public string ReturnCode { get; set; } = string.Empty;
+        public string SaleCode { get; set; } = string.Empty;
+        public string Date { get; set; } = string.Empty;
+        public string WalletTag { get; set; } = string.Empty;
+        public string PaidWallet { get; set; } = string.Empty;
+        public long AmountPaisa { get; set; }
+        public long UnsettledPaisa { get; set; }
+        public long PaidPaisa { get; set; }
+        public int WalletCount { get; set; }
+        public int PayoutCount { get; set; }
+        public int PaidWalletCount { get; set; }
     }
 
     /// <summary>

@@ -1,4 +1,4 @@
-﻿namespace Area11.Core.Models;
+namespace Area11.Core.Models;
 
 /// <summary>One line the cashier wants back: which bill line, and how much of it.</summary>
 public sealed class ReturnLineInput
@@ -42,6 +42,11 @@ public sealed class ReturnInput
     public string? RefundTag { get; set; }
 
     public string? RefundTransactionRef { get; set; }
+
+    /// <summary>Khata is reduced only when the operator explicitly confirms this return's offset.</summary>
+    // Legacy callers historically offset eligible khata automatically; the desktop explicitly
+    // supplies its unchecked-by-default confirmation state.
+    public bool ConfirmCustomerKhataOffset { get; set; } = true;
 }
 
 /// <summary>

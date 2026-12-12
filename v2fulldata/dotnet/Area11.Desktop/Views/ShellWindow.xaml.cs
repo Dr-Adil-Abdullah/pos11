@@ -25,7 +25,7 @@ public partial class ShellWindow : Window
     {
         InitializeComponent();
 #if AREA11_ENABLE_SAFE_CASH_DISPUTES
-        Resources.Add(new DataTemplate(typeof(SafeCashViewModel))
+        Resources.Add(typeof(SafeCashViewModel), new DataTemplate(typeof(SafeCashViewModel))
         {
             VisualTree = new FrameworkElementFactory(typeof(SafeCashView))
         });
