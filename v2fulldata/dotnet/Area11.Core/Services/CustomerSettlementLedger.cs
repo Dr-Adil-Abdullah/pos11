@@ -117,7 +117,7 @@ WHERE s.customer_id = @id AND s.status IN ('paid', 'partial', 'credit', 'void', 
            a.amount_paisa AS amountPaisa, 'writeoff' AS kind, a.sale_id AS saleId
     FROM customer_dispute_adjustments a WHERE a.customer_id = @id";
 #else
-        const string linkedAdjustments = string.Empty;
+        const string linkedAdjustments = "";
 #endif
         var events = db.Query<CustomerSettlementEvent>(connection, $@"
 SELECT customerId, id, date, amountPaisa, kind, saleId FROM (

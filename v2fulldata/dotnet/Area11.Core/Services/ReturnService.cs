@@ -209,7 +209,7 @@ LIMIT 100;",
             using var connection = _db.Open();
             RequirePostingReader(connection, user);
             var sale = LoadSale(connection, saleId);
-            SaleExceptionService.RequireSaleNotDisputed(_db, connection, saleId);
+            SaleExceptionGuard.RequireSaleNotDisputed(_db, connection, saleId);
 
             var items = ReadItemRows(connection, sale).Cast<ReturnLineOption>().ToList();
             return ServiceResult<List<ReturnLineOption>>.Success(items);
@@ -642,7 +642,7 @@ VALUES(@productId, @batchId, 'return_in', @qty, 'sale_return', @returnOf, @code,
     private ReturnPlan Plan(SqliteConnection connection, ReturnInput input, User user)
     {
         var sale = LoadSale(connection, input.SaleId);
-        SaleExceptionService.RequireSaleNotDisputed(_db, connection, input.SaleId);
+        SaleExceptionGuard.RequireSaleNotDisputed(_db, connection, input.SaleId);
         var warnings = new List<string>();
 
         if (!string.Equals(sale.Status, "paid", StringComparison.OrdinalIgnoreCase)
