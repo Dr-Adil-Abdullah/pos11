@@ -317,12 +317,6 @@ FROM customers c WHERE c.id = @id;", new { id = customerId });
                     ?? throw new ValidationException("That customer was not found.");
                 if (customer.IsOwner) reader = OwnerAccess.Require(_db, connection, reader);
 
-                var customer = _db.QuerySingle<BalanceRow>(connection,
-                    "SELECT id, name, balance_paisa AS balancePaisa, IFNULL(is_owner, 0) AS isOwner FROM customers WHERE id = @id AND active = 1;",
-                    new { id = customerId })
-                    ?? throw new ValidationException("That customer was not found.");
-                if (customer.IsOwner) reader = OwnerAccess.Require(_db, connection, reader);
-
                 // Approved zero-advance rule: collections may only settle positive khata, never leave
                 // money on the customer's account for a future bill.
                 if (customer.BalancePaisa <= 0)
