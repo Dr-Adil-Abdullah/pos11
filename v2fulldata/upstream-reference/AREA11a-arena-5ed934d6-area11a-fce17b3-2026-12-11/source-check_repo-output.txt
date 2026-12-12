@@ -1,0 +1,189 @@
+Area11 static check
+============================================================
+PASS selected cart source/XML contract; 15 in-memory negative mutations rejected. NOT WPF/runtime proof.
+PASS PDF export source contract; 20 in-memory negative mutations rejected. Not runtime proof.
+PASS external document source contract; 22 in-memory mutations rejected. NOT WPF/runtime proof.
+PASS product history live source contract; 28 negative mutations rejected. NOT WPF/runtime proof.
+PASS Windows page print source contract; 22 in-memory mutations rejected. NOT WPF/driver proof.
+PASS direct Windows print source contract; 35 in-memory mutations rejected. NOT UI/printer proof.
+  C#: 600 files parsed with brace-balance, 0 with errors
+  Usings: 653 files, 0 missing imports
+  Rounding: raw Math.Round allowed only in ['Calc.cs', 'Money.cs'], 0 other file(s) use it
+  Solutions: 2 files, 4 project references, all present
+  Skeleton: 24 required files, 0 missing
+  Accessibility: 22 internal types in Core, 0 used by tests
+  Sealed bases: 200 derivations checked, 786 sealed types
+  Shadowing: 5921 members checked, 0 name clash(es)
+  Result values: 0 misuse(s) of a value-type ServiceResult
+  Constructors: 4846 call(s) match their declaration
+  Read-only members: 19 object initializers checked against 1041 types
+  Resources: 2548 StaticResource/DynamicResource key(s) all declared
+  App labels: 32 stable keys and matching theme defaults; 25 live page headings plus the bell, Cloud tab and Own fields panel, stable-key navigation and guarded Settings save/reset
+  x:Static: 4 member reference(s) resolve against the code
+  Service calls: 1402 method name(s) exist on their service
+  App services: 665 member reference(s) exist on AppServices
+  XML: 68 files, 0 invalid
+  XAML bindings: 2247 checked, 0 problems, 151 row type(s) resolved from ItemsSource
+  Templates: 29 {x:Type} name(s) resolve, 28 page template(s) match their view
+  Migrations: 59 files, 58 tables
+  Migrations executed on SQLite: 58 tables
+  SQL: 2728 statements prepared, 0 invalid, 183 fragment(s) skipped
+  Column mapping: 1712 selected column(s) checked against their model, 324 file(s)
+  Packages: SQLite pinned to the patched 2.1.12
+  Version: v0.175.2 (Lagoon, #286E76), visible wordmark 'Area11 Lagoon' - theme, product and VERSIONS.md agree
+  Tests: 2999 facts + 314 theories (1730 inline rows) = 4729 cases in 225 files
+  Test runner: the printed expectation (4729) matches the suite
+  Script banners: 3 file(s) print 'v0.175.2 (Lagoon)'
+  Settings: 133 keys
+  Installer: names agree with InstallService.cs, icon in the version colour, uninstaller keeps the shop, dist ignored
+  Docs: 259 files, 0 broken links
+  Scripts: 16 .bat/.cmd files, blocks closed, every goto lands, 0 problem(s)
+  Launcher: closes 'Area11.exe' (matches the project's AssemblyName) and explains MSB3027 / MSB3021 itself
+  Run verdict: the runner says ALL GREEN only on a full pass, counts the cases against EXPECTED, and the launcher names the failing project
+  Shift report: manager-only on both sides, and the shop's short and over are a second query - never the sum of the people's nets
+  Stock policy: 5 decrement services use the central guard, 8 batch updates are guarded/additions/physical counts, and the legacy allow-negative setting has no production reader
+  Binding modes: 566 TwoWay-by-default binding(s) checked against their source property, 0 problem(s)
+  Crash report: only a report written after this run's marker is printed, both folders are searched, and an older report is named but never shown
+  Report tool: every $-path is assigned before use, the report carries its own errors (0 problem(s)), and the binding watch is installed before the first window
+  Page guard: every page is built through the guard, and a failed page shows a card that names it, keeps the shop usable and says where the report is - including a page that failed while it was being drawn
+  Empty pages: every page the menu can open says why it is empty in its own words, a search that finds nothing says so, and the frame draws one card
+  Run trail: the program leaves a capped heartbeat before its first window and names every page; one failed button is caught in its own button, reported on one line and never reaches the dispatcher; the report tool prints both files and says what an absent one means
+  Shop clock: online time with the computer as fallback, a 12-hour ceiling that is not a setting, and no bill without an open drawer
+  Shell: release-specific BuildInfo wordmark, 44px bell, permission-filtered modules, Counter-first startup, contextual pages, six shell-owned Settings sections and a separate Products category filter; no left-sidebar fold, and the editable shop alias stays separate from the release wordmark
+  Phase 2 fields: central definition/value policy, stable rename-safe keys, bounded guidance, non-destructive migration 029 and focused regression coverage
+  Phase 3 packaging: existing descriptive pack label is edited, normalized and searchable in Products/Counter/Purchase; variant picker text is unambiguous while IDs, units and prices stay intact
+  Master Phase 1: native override/draft/catalog/supplier/drawer contracts, REAL quantities, local-only drafts, format-3 parent ordering, isolated rebuild removed in v0.65.0 and eleven focused regression facts
+  De-workshop: every window carries the shop's app name, no spec code, vendor name or workshop wording on the screen
+  Warn-once save: the selling price ships necessary, the product form names what is missing with a save-anyway choice, and the service never blocks the save
+  Template conflict: no list control sets DisplayMemberPath together with ItemTemplate, so no page can die on open this way
+  Counter availability: popup once per bill, reset on cart boundaries, no receipt wiring
+  Counter checkout: fixed non-scrolling footer, bounded cart/options, F4 command, guarded post-save modal
+  Counter trial B: blank search empty, reserved narrow results pane, compact fixed actions, optional side details
+  Counter phase 1: titleless Counter, quiet fixed actions, guarded initial/Add focus, section navigation and row-only Add gestures (Windows proof pending)
+  Counter phase 2: per-person owner-only limits, batch-profit/retail line and bill basis, manual exclusion, cost floor, ephemeral confirmation, owned editor and persisted hold/draft snapshots (Windows tests pending)
+  Counter phase 3: separate absolute sale allowance after points/rounding, per-person owner-set cap, immutable product amounts, receipt/report/book reconciliation and policy-B refund guards (Windows tests pending)
+  Checklist: 57 features (0 done, 57 in progress, 0 not started) match the board, the printable page and PRINT-CHECKLIST.cmd agree
+  Audit recovery: selected row exposes complete read-only before/after values and safe correction guidance; no universal undo/restore command
+  Report chart: native per-day bars keep quiet days, scale to the busiest day, preserve integer-paisa labels and hide profit without permission; named regression facts present
+  REAL stock projections: empty-first product and reorder reads stay double without casting qty_base or quantities to INTEGER; both runtime regression facts present
+  PR reconciliation: allocation SQL receives exact provisional/sale-item parameter names; existing facts retain stock/payment behavior
+  Cloud sync: shared 90-day/dependency-complete document reader, parent-before-child writes, format-1 compatibility and future-format refusal, switch/null-id guards, stale-preview invalidation and seven named regression facts
+  Native workbook: dependency-free Open XML read/write, five-sheet import template, eight-sheet all-data export, portable Places Catalog/contact links, exact **CLEAR** token, protected fields, Settings types/tick, stale-row checks and one audited transaction; 17 workbook regression facts present
+  Backup restore: full pre-swap recovery, sidecars preserved until successful replacement, rollback retained, and A/B/C + damaged-zip + photo-fault + Windows-lock facts present
+  Phase4 portion1: bounded live-owner/alternate-secret/recovery/photo contracts and 26-route/eight-Settings/36-lesson inventory present; full audit and Windows runtime pending
+  Phase4 portion2: all eight Settings indices/clamp, live-owner native fields, Doctors global profit switch and raw history-profit masking contracts; Windows/runtime/session and remaining access matrix pending
+  Phase4 portion3: required ledger reader on list/page/statement/month/bulk/expired paths, current active account/module gates, customer raw-profit masking and UI caller propagation; catalog/cost/session/full audit and C# runtime pending
+  Phase4 portion4: current reader/module/purpose on product search/smart/get, cost-free Counter/PR, bounded operational cost and margin projection, report hidden raw-cost masking and caller propagation; session/full cost audit and C# runtime pending
+  Phase4 portion5: history/Reorder purchase-cost masks (D-110 now supplies independent grants), masked screen/print/CSV summaries, current reader/module for five snapshot paths, checked public daily rows; wider session/finance/export/Windows audit pending
+  Phase4 portion6: current owner inside four custom-definition write transactions, public field read/save current account/module, resolved audits and immediate one-transaction owner/read/plan/write time correction; delegated parent workflows/full sessions/concurrency/Windows pending
+  Phase4 portion7/D-110: two independent financial checkboxes + common owner-only main switch, current-account fail-closed financial reads, named cost/profit projections and safe preparation refusal; remaining batch/invoice/ledger/export propagation and full runtime audit OPEN
+  Windows v0.80 report: real counter-role fixtures, active/same-role pricing read, snapshot gap vs whole-bill correction, new-vs-legacy finding counts and indented failure-name extraction; all four old-run failures now identified and mapped; patched xUnit rerun still UNRUN
+  Phase4 permission UI: separate sensitive grants, shared hover/scope metadata, owner-only secret-free DB snapshot inspector, 3-second refresh with stale-name clearing, delayed single-click vs double-click details; Windows gestures and global D-110 route rollout OPEN
+  Phase4 portion9: current-reader purchase invoice masks line/Total/Paid/Due money, expired supplier batch raw cost/valuation + known flags, one-click current-row preparation uses D-114 quantity-only DTO, never masked0 as known; posting/supplier payable policy/global route rollout and Windows remain OPEN
+  Phase4 portion10: current-reader batch workflow gate, independent raw/aggregate masks and fresh cost/pack/quantity preparation for write-off/expense previews and manual SR tray; posting, frozen stock-take and histories/results/global rollout remain OPEN
+  Phase4 portion11: current-reader stock history/daily/result and frozen stock-take current/history/sheet/found/document/Open/Apply money projections, no public actorless fallbacks; private valuation/posting retained; generic exports/expense/session/Windows still OPEN
+  Phase4 portion12: current Cash readers, goods-drawing raw/history/today/result/voucher independent cost masks, cash expense/drawing totals retained, current account before writes; purchase/supplier/generic exports/session/Windows OPEN
+  Phase4 portion13: current Purchases+Cost/main preparation/create/draft open-save-post; module-only summaries/discard; result known flag; retained unsaved form masked/commands blocked with next-interaction and nominal3s timer checks. Supplier/export/session/Windows OPEN
+  Phase4 portion14/D-113: owner-default explicit bulk gate, editable data refused not zeroed, actorful previews/current Tx checks; audit metadata/search boundary and fresh details/CSV; all four CSV doors gated; password backup was pending at portion14 (portion15 has its own gate), global/Windows OPEN
+  Phase4 portion15: bounded AES-GCM/password package, current-user DPAPI host store, no plaintext fallback, atomic manual/auto/safety, authenticated staged restore/rollback, explicit owner-only legacy recovery. Structural proof only; C#/Windows/DPAPI/fault/new-PC execution OPEN
+  Phase4 portion16: current Stock registry reader, independent Cost/main raw row+aggregate masking; raw audit notes BOTH-financial/main; current review writer inside transaction, stock/episode SQL unchanged; active-view stale selection/access cleanup. Windows/runtime/session/fullPhase4 OPEN
+  Phase4 portion17: D-114 Supplier accounting exception, current transactional Pay/SR actor, masked quantity-only preparation and stale UI lifecycle;24 facts written, Windows/runtime/globalPhase4 OPEN
+  Phase4 portion18: current transactional customer collection/rep actor, current Customers doctor/profit and Products rep readers, safe ledger errors/fresh profile and stale UI timers;24 facts written, Windows/runtime/globalPhase4 OPEN
+  Phase4 portion19: current own-module Recovery/monthly report/slip, fresh copy and failed read/active-view stale cleanup, real-document-only print;24 facts written, C#/Windows/fullPhase4 OPEN
+  Phase4 portion20: current Customers/Suppliers parent tabs with detach/fallback, current-owner administrative roster vs current-Cash active-person picker, stale staff state cleanup/timers;28 facts written, fullSettings/galla/session/Windows/globalPhase4 OPEN
+  Phase4 portion21: current Cash Page/ByPerson, POS/session state-only unknown-aware reads, transactional Open/Close and current actor+recipient Handover, stale UI/cached output cleanup;35 facts written, real concurrency/Windows/session/globalPhase4 OPEN
+  Phase4 portion22: connection-owned five command wrappers, synchronous current Read/Tx serialization, permission own-write visibility and failed grant read deny;27 facts written, C#/Windows/global concurrency/session/settings certification OPEN
+  Phase4 portion23: current transactional Settings/own-module exceptions and workbook settings writer,17-key quiet allowlist,future cloud-key audit redaction,fixed startup system paths and stale Settings/cloud UI cleanup;36 facts written, C#/Windows/session/record/globalPhase4 OPEN
+  Phase4 portion24: current gallery/own-avatar/cover readers and transactional photo writers with stored audits,known parent checks,stale gallery/preview/path/timer cleanup;30 facts written, native/custom/session/files/Windows/globalPhase4 OPEN
+  Phase4 portion25: current internal custom-answer actor/stored audit,existing-parent read checks,stale editor/output and native metadata cleanup;32 facts written/1977cases UNRUN,caller policy/session/records/Windows/fullPhase4 OPEN
+  Phase4 portion26/number8: current definition manager/stale selection and input cleanup,persisted target comparison,stable allowed ticks,SAVED postcommit reload verdict;32 facts/2009cases UNRUN,not atomic CAS/session/Windows/globalPhase4 certification
+  Phase4 portion27/stable5,6,7: current customer null-map writer,pinned editor;stored product writer/audit,parent checks,fresh stored-cost gate,stale modal cleanup/SAVED;36 facts/2045cases UNRUN,not authenticated session/CAS/WPF/globalPhase4 proof
+  Phase4 portion28/stable5,6,7,24,25:16 current catalog/unit writers and stored audits;current reader/edit capability,stale forms/failed lists cleanup,access-only timers,explicit refresh,SAVED/partial-brand verdicts;49cases/2094total UNRUN,not session/CAS/WPF/runtime certification
+  Phase4 portion29/stable23,24,25:ledger-pair stage-fault/retry/books/payments/drawer/concurrency regressions;Customer Collect/Supplier Pay reentry latch and committed reload/callback/receipt SAVED clarity;32cases/2126total UNRUN,not global idempotency/C#/WPF/session/commit-I/O certification
+  Phase4 portion30/stable16,18,23,24,25:Purchase/SupplierReturn50sourcecases and acknowledged-commit UI reentry/consumed input/refresh/receipt clarity;2176suiteUNRUN,not global idempotency/draft atomicity/commit-I-O/WPF certification
+  Phase4 portion31/stable15,17,19,23–25:Sale/customerReturn55sourcecases,acknowledgedcommit form cleanup/SAVED/refresh/print clarity;Sale unknown-drawerfailclosed+transaction recheck;2231suiteUNRUN,not session/durableidentity/draft/COMMIT/WPF certification
+  Phase4 portion32/stable5,6,7,15,17,23:current Sale/Return readers and transactional stored writer,required lookup actors,Sale draft premark/final actor,Return stale page cleanup/timer;74sourcecases/2305suiteUNRUN,not authenticatedsession/CAS/durableidentity/provider/WPF proof
+  Phase4 portion33/stable5,6,7,15,17,21,23,24:current receipt/history actors,independent purpose/module gates,transactional stored reprint audit,history stale cleanup/timer;95sourcecases/2400suiteUNRUN;NOT C#/session/CAS/printer/prepared-output revocation proof
+  Phase4 portion34/stable5,6,7,17,20,23,24,25:current quarantine readers/explicitcountverdict/Txstoreddecider,Returnsreadonlyvsmanage,detachedrowguard/commitcleanup/SAVED;79sourcecases/2479suiteUNRUN;not session/CAS/actualCOMMIT/WPF/stockcertification
+  Phase4 portion35/stable5,6,7,15,16,23,25:currentdraft/heldreaders+writeraudit,metadata-vs-purchasepayloadpolicy,typeonlydiscardprobe,explicitheldcount,staledrawers/timers/modalrecheck;136sourcecases/2615suiteUNRUN;NOT session/CAS/whole-draftatomicity/heldreconstruction/COMMIT/WPFproof
+  Phase4 portion36/stable15,23,24,25:atomiclinkedheldrecoverydraft+Counterguard;explicitpreCOMMITrollbackclassification,unknownmarker,restore/finalizewarnings;29C#sourcecases/2644suiteUNRUN;NOTdurableglobalidentity/providerCOMMIT/powercut/parallel/WPFcertification
+  Phase4 portion37/stable15,16,23,24,25:auto shared draft before UI post,sameID/unknownsaveguard,all draft Hold refused,Holdoutcome/reset and Purchasecleanup/reconstructionguards;41C#sourcecases/2685suiteUNRUN;NOTWPF/providerCOMMIT/parallel/globalidentityproof
+  P38 expense/stock observed failures + local acknowledgement/reset guard lexical contracts; C#/provider/WPF UNRUN
+  P39 PR Create/Link/Cancel observed failure + acknowledged cleanup/target/reentry lexical contracts;45 C# cases UNRUN
+  P40 PR current stored actor/Returns/complete receipt/explicit page verdict/stale UI contracts;99 C# cases UNRUN;not session/CAS/WPF proof
+  P41 photo file faults: exclusive bounded owned-copy/partial tracking, observed parent outcomes, conservative cleanup and window-local Add latch;28 source cases UNRUN
+  P42 ledger observed no-commit verdicts and three local UI guards/acknowledged cleanup;47 source cases UNRUN,not provider/WPF/durable identity proof
+  DocumentField expense list: explicit Owner reader,required API argument and existing answer assertions retained;C# build still required
+  v0.120.1 owner Windows22-failure fixture guards:checked Settings/current identities/explicit denials/stored names/pre-fault services/schema-valid marker;new C# rerun required
+  Parent/quick-create Save:16 observed Core operations,11 guarded UI flows with retained outcome/ack reset gates,72 written C# cases;NOT execution/durable retry/session proof
+  Authenticated-session/D-116 lexical boundaries retained;not runtime security proof
+  Part5 first checkpoint:edit expected-state/BEGIN IMMEDIATE/read-snapshot contracts;not full concurrency/runtime proof
+  Part5 shared drafts:expected-state Save/premark/discard,snapshot Open/list,exact restore/held handoff;36 written cases NOT runtime/durable identity proof
+  Part5.1 Settings main form:coherent detached reads/per-key checked atomic writes/exact partial handoff/masked key dependency;25 written cases NOT runtime/full Settings completion
+  Part5.1 Backup schedule and pricing editors:loaded baselines/current writer/atomic compare/exact handoff;25 written cases NOT runtime/full Settings closure
+  Part5.1 Hardware:coherent form/record+printer dependencies/one checked Tx+audit/exact handoff;20 written cases NOT runtime/physical test/full Settings closure
+  Part5.1 Icon:checked Choose/Reset,owned exclusive bounded copy,rollback-only cleanup/unknown retention,exact partial handoff;23 written cases NOT runtime/codec/cross-resource atomicity/Settings closure
+  Part5.1 Workbook Settings:coherent export/preview,checked dependencies/current-Tx preparation,observed Apply/plan+UI latch;13 written cases NOT runtime/remaining bulk/Settings closure
+  Part5.1 Permissions:explicit coherent map/full relevant baseline/checked Set+Reset/exact handoff/unknown UI invalidation;24 written cases NOT runtime/all imperative writers/Settings closure
+  P5.1 staff roster coherent immutable baseline,checked toggle/credential CAS and exact observed handoff;26 additive C# cases UNRUN,legacy APIs separate,recovery/Windows/provider/WPF OPEN
+  P5.1 recovery word authorized immutable form,checked presence/value CAS,observed write/cache outcome and exact UI handoff;26 additive C# cases UNRUN,imperative APIs separate,remaining Settings/Windows/provider/WPF OPEN
+  P5.1 CreateStaff observed Tx/current PIN rule/exact created row;Desktop persistent local guard and ack-before-cleanup;26 new C# cases UNRUN,NOT durable identity/provider/WPF/whole Settings completion
+  P5.1 native preference:checked loaded-baseline prepare before risk modal/recheck at write,observed exact row and UI invalidation;21 C# cases UNRUN;not WPF/provider/whole Settings proof
+  Owner v0.134.0 CS0411:Product.Update uses explicit object? Tx and valued no-op/final returns;owner v0.136.0 Core Debug compiled;runtime tests still pending
+  Owner v0.136.1:legal acknowledged required-field fixture;Time collection isolated from other collections;4000 drawer assertion retained. Source only;3397-case Windows rerun pending
+  P5.1 existing custom definition Update:observed checked Tx/exact detached entity receipt;no pre-save/timer rebase,persistent local ack/input/callback guard;26 C# cases UNRUN,not Add/Move/Toggle/whole Settings or runtime proof
+  P5.1 CustomField On/Off:observed checked assignment/current owner+entityCAS before no-op,exact defensive entity receipt,shared persistent Update/OnOff guard;24 C# cases UNRUN,not Add/Move/whole Settings/provider/WPF proof
+  P5.1 CustomField Add:observed Tx/current owner+duplicate validation/exact stored row+entity receipt;shared UI guard/ack before consume and callbacks;35 additive C# cases UNRUN,not Move/durable identity/provider/WPF proof
+  P5.1 CustomField Move:observed checked whole-entity CAS before bounds/full renumber,exact defensive receipt;shared guard/pinned destination/ack before input and callbacks;39 additive cases UNRUN,not remaining Settings/provider/WPF/durable identity proof
+  P5.1 Counter autoPrint:DB-loaded single-key CAS/current POS+session,exact receipt before local display,known refusal retains choice;unknown fail-closed retained guard,preference-only read;24 C# cases UNRUN,not WPF/provider/registry/whole5.1 proof
+  P5.1 Settings startup:raw immutable Run snapshots/compare-before-write/readback;conditional known-rollback compensation,unknown never compensates;checked UI pinned intent/ack/retained guard;41 C# cases UNRUN,not registry atomicity/Windows/WPF/installer/legacy-route closure
+  P5.1 original words reset:nonnull checked all-label CAS/current writer/observed Settings receipt;two-click pinned form/reentry/ack before consume+callback/retained guard and sticky notice;30 C# cases UNRUN,not main Settings/registry/provider/WPF/durable identity completion
+  P5.1 main Settings Save:persistent observed-outcome guard,ack/receipt/secret consume before callbacks,pinned later-stage intent and aggregate partial-SAVED handling;exact retained handoff,Refresh/Reset no replay;25 C# cases UNRUN,not WPF/provider/focus-system/durable identity/whole5.1 proof
+  P5.1 Focus Guard D-118/A:current strict DB read,no cache/default-off evidence;last verified choice on unknown,initial ON,same-read warning;login/shell5s+event checks and disposal,chrome before Save callbacks;31 C# cases UNRUN,not Windows/native-security/timing/telemetry/full5.1 proof
+  P5.1 Shift recovery:manual+protection_reset atomic observed Tx/exact partial receipt;DB first,ack before separate checked cleanup,warnings for stuck/unknown/legacy/changed stores;no restore,retained guard,actual Desktop outcome;27 C# cases UNRUN,not Windows/provider/native/legacy SetMode/installer/full5.1 proof
+  P5.1 D-119/C:current startup mode or temporary manual+warning,no cache/repair/Focus-policy change;window5s/current-close+owned kiosk reversal;compat checked dispatch/exact receipt/local outcome guard,legacy presence-only/no guessed restoration/scoped DB-only no-change wording;47 C# cases UNRUN,not Windows/provider/installer/whole5.1 proof
+  P5.1 session telemetry:current strict shared markers,atomic audit+startup/heartbeat/exit,observed commit before cache,unknown pause/checked Desktop/sticky warnings;31 additive C# cases UNRUN,not PC/run identity,kill proof,exactly-once,provider/WPF/full5.1 proof
+  D-120/A stock-take:append-only migration38 stock revisions+nullable old-sheet baseline;atomic capture Open/AddFound,whole-counted-set preflight before Apply writes,no count/refresh rebase;30 additive C# cases UNRUN,not whole StockTake/Windows/provider/durable request identity proof
+  StockTake Count/Clear:coherent local revision/pack/policy baseline,current writer Tx CAS,observed exact receipt,pinned shared guard/review;40 additive C# cases UNRUN;legacy disabled-host API/other StockTake/Windows still open
+  StockTake ReadSheet:4 explicit three-argument calls,Count editor unfiltered false;targeted source regression,NOT compile/4033-suite proof
+  StockTake print/read:snapshot auth/cost/sheet,verified empty-only hint,pinned read guard not posting reset;26 C# cases UNRUN,not WPF/printer/spool-time revocation proof
+  D-122/A:entire counted set requires current active/stored scope including zero,ordinary+Found;after D120/D121,before writes;36 C# cases UNRUN,not lifecycle-history/Windows/full StockTake proof
+  D-121/A saved Found Apply:whole counted-set no-batch preflight after D120,before ALL writes/zero skip,shared checked+legacy;28 C# cases UNRUN,not scope/active lifecycle/full StockTake/runtime proof
+  D-121/A Found:shared no-batch including inactive/zero,stored scope/any-sheet exclusion,current Tx recheck,checked empty-vs-failure and guarded Desktop candidates;38 C# cases UNRUN,not runtime/legacy/full StockTake certification
+  StockTake checked Apply:displayed sheet/unit CAS separate from D120 stock,exact stored masked receipt,coherent review/failure isolation and retained Desktop guard;47 C# cases UNRUN,not WPF/provider/legacy/full StockTake proof
+  StockTake Open/AddFound/Cancel:observed current authorization,session/found local CAS,defensive exact receipt/shared UI guard;40 new public C# cases UNRUN;legacy disabled-host routes/Windows still open
+  Guide approved part1:physical LTR toolbar,Home/parentBack/directClose,six bilingual vector cards,measured width and pin cap;20 public cases UNRUN,NOT WPF/DPI proof
+  Guide approved part2:left overlay/pin,measured clickable trail,titles in reading scroll,PC-local per-login cosmetic preferences;32 public cases UNRUN,NOT WPF/DPI/durable identity proof
+  Alert identity: type+product for each Stock class including split expiry, grouped supplier batches and Stock Take mismatches; exact session/line navigation and legacy compatibility; Point 2 end-menu/visible-date checks
+  Part A - POS original price: qty x SAVED shelf rate stays Original (300 typed to 250 still reads 300), with Discount Rs, Discount % and Final from one pair of integers; six Core facts cover the owner's example and its edges
+  Part A shelf price - the item dialog offers 'Save this price permanently?' OFF by default; ticked, the typed per-unit rate is converted back to one base unit and written through the product writer with product_edit/price_change audit; a cashier bills at the new rate but cannot rewrite the shelf; 7 Core facts
+  Part H - statements: day=today, week=last 7 ending today, month=1st..today; an empty box, a reversed range and an after-today date each have their own sentence, and a valid empty period says 'no purchase'/'no sale' instead of a date error; the disabled stale start box that caused the false 'choose both dates' is gone; 7 Core facts
+  Point C - one New door at the far edge with Refresh to its left on Customers and Suppliers; the second big door survives only on a genuinely empty list (a search that finds nothing does not bring it back); 4 Core facts
+  Point D - a shared places list (customer area vs supplier city, never doubled), add-on-the-spot, place + limit + note on the new-customer card, limit warns and never refuses, customers stop at three photos while medicines keep six and old photos are untouched; 14 Core facts
+  Point E - a supplier now has a city from the shared list, a limit that warns, a note and photos, an Edit door that was missing entirely (UpdateSupplier + guarded concurrency + old-to-new audit), one live name per supplier, and an edit that can never move money; 8 Core facts
+  Point F - the owner's own cities (Sargodha, Faisalabad, Lahore, Kot Momin and the shop's town) are seeded once and never resurrect a put-away name; supplier cities are supplier-only; both the Suppliers page AND the purchase page create a supplier with a city, reuse an old name («پرانا نام منتخب») instead of retyping it, and never offer a customer area; 6 Core facts
+  Point G - several pictures per pick with an honest stored/not-stored count (Core rule shared by the service and the window); a customer's note, a supplier's address and a medicine's expiry flag are correctable afterwards; null leaves a field, an empty value clears it; nothing old is deleted; 9 Core facts
+  Point B - a company's own sheet inside the Companies tab: reps and doctors each with a visit day, the same doctor twice is one line, two people on one day are allowed and named in a sentence (never a refusal), taking a line off only puts it away and the doctor stays a customer; 10 Core facts, WPF acceptance separate
+  Roman point 1 - the drawer does not change hands without the receiver: money shown first, own password/PIN proved through a door that mints no session, five wrong answers lock the name for two minutes, refusals and acceptances both kept in migration 048 inside the money transaction, and the password-less route gone
+  Shift leave warning (Roman point 1, second half): all three exits ask before letting anybody go, the leave is written through one service with the door and the way out, a failed write refuses the exit, the takeover needs evidence and no password, the counter refuses a walked-away drawer, the alert is owner/manager only with an audited manager dismissal, the crash door stays open, and P2 stays dead
+  Part B1/B2 - supplier and customer doors: big Add supplier at the top and above the supplier list (owner/manager only, posting guard, the one Core rule), a form for name/phone/agency, and a large New customer at the khata heading as well as in the list; source contracts, WPF/typing acceptance separate
+  Part B3 - several reps of one company: new company_reps table (day + every week/2nd/3rd + note + deactivate-not-delete), List/Save/Remove in Core with the old single-rep rule kept for import and the products page, and the Doctors page lists every rep of the picked company with his own schedule; 6 Core facts, WPF acceptance separate
+  Part P3 - the counter bill has a durable identity: same id replays the saved bill, changed content is refused, an interrupted id waits for the owner, the identity commits inside the bill's own transaction, a second bill at once is refused, a stale pending id never locks the counter, and the draft route names it (sale.post.<draft>); 6 Core facts, Windows proof is CI
+  Point 12 - owner khata stays off ordinary lists and doctor lookup, posts at retail only for the owner, and an unresolved parked-owner cart retains its linked draft; six Core facts plus the POS recovery source guard
+  Selected cart removal: typed selected-row parameter, null/stale refusal, current access/busy guards and original requote; source only, NOT WPF interaction proof
+  PDF export: UTC+random suffix, exclusive .partial, flush/close before no-replace publish, bounded name-collision retry, owned cleanup and clear failures; runtime evidence separate
+  External documents: separate allowlisted data, required day/seven/custom dates, before scalar/selected details/after scalar, current auth and mandatory per-action warning; UI acceptance separate
+  Product history live screen: disposable scrubbed cache, fresh session/module/independent gates, local notifications, one-second remote poll and explicit closed-default column; WPF/manual acceptance separate
+  Windows page print: accepted driver dialog before fresh session/module data, no cached/raw fallback, printable-area pagination, explicit text-preview action; physical driver/UI acceptance remains open; direct-page wiring reviewed separately
+  Direct Windows print: twelve explicit actions, pinned IDs/filters/quantities, fresh current readers and external period projections, guarded StockTake and current order pack/supplier verification; physical/UI acceptance separate
+  Roman I.I: customer new/edit forms scroll to their Save row, the leave box scrolls its money rows with the buttons fixed below, the categories box wraps instead of hiding Add/Rename, and the supplier new/correct cards keep their Add supplier and Save buttons in a fixed footer
+  Roman I.I arrows: active forms only in Customers, Suppliers, Product Editor, Expenses and Stock Take; Up/Down skips actions/multiline inputs while lists, grids and expanded pickers keep native keys; Windows WPF smoke covers the traversal contract
+  POS search layout: side/dropdown/fullscreen choice, owner-gated save, live preview, additive migration/seeds/pins; Windows runtime acceptance separate
+  Lengths: 64 XAML file(s) parsed, 0 percentage-on-element problem(s)
+  C# grammar: not installed - skipped
+  Static members: skipped - the grammar needed to read them is not installed
+============================================================
+WARN tree-sitter-c-sharp is not installed, so the real-grammar pass was skipped (pip install tree_sitter tree_sitter_c_sharp). The brace check still ran.
+FAIL PartnersView must put Customers/Udhaar/Suppliers first and Doctors/Profit on the second header row
+
+1 problem(s). Fix them before committing.
