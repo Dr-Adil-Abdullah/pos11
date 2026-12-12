@@ -453,6 +453,24 @@ WHERE product_id = @id AND active = 1 AND qty_base > 0
             }
         };
 
+    private bool HasOpenDrawer()
+    {
+        try
+        {
+            using var connection = _db.Open();
+            return HasOpenDrawer(connection);
+        }
+        catch (Exception exception)
+        {
+            _log.Error("The open cash shift could not be checked.", exception);
+            return false;
+        }
+    }
+
+    private bool HasOpenDrawer(SqliteConnection connection) =>
+        _db.QuerySingle<int>(connection,
+            "SELECT COUNT(1) FROM shifts WHERE status = 'open' AND closed_at IS NULL;") > 0;
+
     /// <summary>Whether the proposed tender includes actual cash; card, online, and credit do not need a drawer.</summary>
     private static bool MayMoveCash(SaleInput input)
     {

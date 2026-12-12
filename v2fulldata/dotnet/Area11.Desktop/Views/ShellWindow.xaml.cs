@@ -24,6 +24,12 @@ public partial class ShellWindow : Window
     public ShellWindow()
     {
         InitializeComponent();
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
+        Resources.Add(new DataTemplate(typeof(SafeCashViewModel))
+        {
+            VisualTree = new FrameworkElementFactory(typeof(SafeCashView))
+        });
+#endif
         Closing += ConfirmShellClosing;
         Deactivated += OnShellDeactivated;
         Activated += OnShellReactivated;

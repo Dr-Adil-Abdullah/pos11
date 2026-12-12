@@ -302,6 +302,31 @@ ORDER BY i.id;", new { id = purchaseId });
         }
     }
 
+    private SupplierCreditRow ReadSupplier(SqliteConnection connection, int supplierId) =>
+        _db.QuerySingle<SupplierCreditRow>(connection,
+            "SELECT id, name, IFNULL(balance_paisa, 0) AS payablePaisa, IFNULL(credit_limit_paisa, 0) AS creditLimitPaisa FROM suppliers WHERE id = @id AND active = 1;",
+            new { id = supplierId })
+        ?? throw new ValidationException("That supplier was not found.");
+
+    private static (string? Error, string? Warning) ReviewSupplierCredit(SupplierCreditRow supplier, long totalPaisa, long paid)
+    {
+        var newCredit = totalPaisa - paid;
+        var payableAfter = supplier.PayablePaisa + newCredit;
+        var limit = supplier.CreditLimitPaisa;
+        if (newCredit > 0 && limit > 0 && payableAfter > limit)
+            return ("This purchase would exceed " + supplier.Name + "'s credit limit. Nothing was saved.", null);
+        return (null, newCredit > 0 && limit > 0 && payableAfter >= limit
+            ? supplier.Name + " is at its credit limit." : null);
+    }
+
+    private sealed class SupplierCreditRow
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public long PayablePaisa { get; set; }
+        public long CreditLimitPaisa { get; set; }
+    }
+
     private ServiceResult<PurchaseResult> Save(SqliteConnection connection, PurchaseInput input, User user)
     {
         var supplier = ReadSupplier(connection, input.SupplierId);
@@ -466,8 +491,8 @@ UPDATE purchases SET subtotal_paisa = @total, total_paisa = @total, paid_paisa =
             // Phase 3 (owner, Nov 2026): the supplier is sometimes paid from the bank, and bank
             // money must not move the drawer. The drawer counts only `cash` rows, so the method
             // written here decides which till the money came from.
-            var method = NormalizePaidMethod(input.PaidMethod);
-            if (method == "online")
+            var paymentMethod = NormalizePaidMethod(input.PaidMethod);
+            if (paymentMethod == "online")
             {
                 if (string.IsNullOrWhiteSpace(input.WalletTag))
                     throw new ValidationException("Open the purchase, select the wallet under Paid how, then post again.");

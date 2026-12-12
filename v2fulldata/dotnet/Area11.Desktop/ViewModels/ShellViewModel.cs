@@ -607,9 +607,11 @@ public sealed class ShellViewModel : ObservableObject
         var canCustomers = permissions.Can(_user, Modules.Customers);
         var canSuppliers = permissions.Can(_user, Modules.Suppliers);
         var canCash = permissions.Can(_user, Modules.Cash);
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
         // Safe counts are explicitly available to Cashier/Supervisor roles; moving drawer cash still
         // requires the separate Cash permission inside SafeCashService.
         var canSafeCount = _user.Kind is UserRole.Owner or UserRole.Manager or UserRole.Cashier;
+#endif
         var canReports = permissions.Can(_user, Modules.Reports);
         // D-115: show Black box only with current Audit + Cost + Profit + main ON.
         var canAudit = _services.AuditHistory.CheckAccess(_user) is { Ok: true, Value: true };
@@ -720,7 +722,11 @@ public sealed class ShellViewModel : ObservableObject
         }
 
         // ---- MONEY: the drawer and what it must explain ----
-        if (canCash || canReports || canSafeCount)
+        if (canCash || canReports
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
+            || canSafeCount
+#endif
+           )
         {
             AddGroup("money");
 
@@ -730,11 +736,13 @@ public sealed class ShellViewModel : ObservableObject
                 AddPage("money", "expenses", "Money out, owner drawings", () => new ExpensesViewModel(_services, _user));
             }
 
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
             if (canSafeCount)
             {
                 AddPage("money", "safeCash", "Verified Safe opening, cash movements and variance counts",
                     () => new SafeCashViewModel(_services, _user, () => OpenNavPage("shift")));
             }
+#endif
 
             if (canReports)
             {

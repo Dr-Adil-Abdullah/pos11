@@ -14,12 +14,22 @@ Usage:
 
 from __future__ import annotations
 
+import os
 import pathlib
 import re
 import sys
 import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+def safe_cash_disputes_enabled() -> bool:
+    """Read the same build switch as MSBuild from the environment used to launch this checker."""
+    value = os.environ.get("Area11EnableSafeCashDisputes", "false").strip().lower()
+    return value == "true"
+
+
+AREA11_SAFE_CASH_DISPUTES = safe_cash_disputes_enabled()
 
 # The double-click scripts that tell the owner WHICH build is about to run. v0.30.1 taught this
 # lesson: a banner that parsed C# printed "vunknown" on his PC. Each script holds one literal, and
@@ -2026,6 +2036,22 @@ def check_templates() -> None:
 
     pages = set(re.findall(r"new\s+([A-Z]\w*ViewModel)\s*\(", (desktop / "ViewModels" / "ShellViewModel.cs").read_text(encoding="utf-8-sig")))
     views = {path.stem for path in (desktop / "Views").glob("*.xaml")}
+    codebehind = (desktop / "Views" / "ShellWindow.xaml.cs").read_text(encoding="utf-8-sig")
+    safe_cash_template = (
+        "Resources.Add(new DataTemplate(typeof(SafeCashViewModel))" in codebehind
+        and "new FrameworkElementFactory(typeof(SafeCashView))" in codebehind
+        and "#if AREA11_ENABLE_SAFE_CASH_DISPUTES" in codebehind
+    )
+    if AREA11_SAFE_CASH_DISPUTES and safe_cash_template:
+        # The feature template is intentionally registered in code-behind, not XAML, so a
+        # flag-off WPF build never resolves the excluded SafeCashViewModel type.
+        templates["SafeCashViewModel"] = "<views:SafeCashView />"
+    elif not AREA11_SAFE_CASH_DISPUTES:
+        pages.discard("SafeCashViewModel")
+    else:
+        fail("ShellWindow.xaml.cs: feature mode has no conditional SafeCash DataTemplate registration")
+
+    REPORT.append("SafeCash/Dispute checker mode: " + ("enabled" if AREA11_SAFE_CASH_DISPUTES else "baseline/off"))
 
     # One root cause, one message. A misspelt {x:Type} also leaves the page it belonged to without a
     # template, and reporting that second fact would send the reader looking for a missing template

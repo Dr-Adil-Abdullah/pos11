@@ -72,6 +72,7 @@ public sealed class SaleVoidRequestRow
     public int? SaleUserId { get; set; }
     public string ReasonCode { get; set; } = string.Empty;
     public string ReasonText { get; set; } = string.Empty;
+    public int RequestedById { get; set; }
     public string RequestedByName { get; set; } = string.Empty;
     public string RequestedAt { get; set; } = string.Empty;
     public bool OwnerApproved { get; set; }

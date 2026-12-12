@@ -1,3 +1,4 @@
+using Area11.Core;
 using Area11.Core.Utils;
 using Dapper;
 using Microsoft.Data.Sqlite;
@@ -52,6 +53,12 @@ public sealed class MigrationRunner
         foreach (var file in files)
         {
             var id = Path.GetFileNameWithoutExtension(file);
+            if (!FeatureFlags.Area11EnableSafeCashDisputes
+                && id is ("060_safe_cash_ledger" or "061_linked_financial_corrections" or "062_sale_void_disputes"))
+            {
+                continue;
+            }
+
             if (IsApplied(connection, null, id))
             {
                 continue;

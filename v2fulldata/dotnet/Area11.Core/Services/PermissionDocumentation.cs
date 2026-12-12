@@ -10,6 +10,11 @@ public static class PermissionDocumentation
     public static bool IsSensitive(string module)
     {
         return module is Modules.Profit or Modules.PurchaseCost or Modules.Suppliers or Modules.Customers
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
+            or Modules.SalesSupervisor or Modules.SalesDisputeRaise or Modules.SalesDisputeResolve
+            or Modules.SalesVoidRequest or Modules.SalesVoidApproveSame or Modules.SalesVoidApproveLarge
+            or Modules.SalesVoidApproveCross
+#endif
             || IsOnlineMoney(module);
     }
 
@@ -50,6 +55,15 @@ public static class PermissionDocumentation
             Modules.PaymentsReveal => "Show a whole account or mobile number outside the black box (the normal screen shows ***12345). Use and reason are logged. The owner always may. This does not grant the black box, does not grant editing a saved number, and does not remove the masked display for anybody else.",
             Modules.AuditExport => "Download the black box as a file with a date range (1/7/30 days, 6 months, lifetime, or from-to). Every download is itself written into the black box: who, when, which range, how many lines. The owner always may, without the bulk-file grant; anybody else needs this tick and the bulk-file permission. Downloading never edits, deletes or hides a line.",
             Modules.CustomersCreditLimit => "Raise or lower any customer's credit limit - the amount the shop is willing to leave unpaid. Without this tick the limit can be read but not changed. The owner always may. This does not grant sending money, does not bypass the limit check on a bill (that is credit.blockOverLimit), and every change is written into the black box with the old and the new amount.",
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
+            Modules.SalesSupervisor => "Approve sale-void requests for the approval classes explicitly assigned to this person.",
+            Modules.SalesDisputeRaise => "Raise a dispute against a saved sale and add the initial reason.",
+            Modules.SalesDisputeResolve => "Resolve or escalate a saved-sale dispute under the current dispute controls.",
+            Modules.SalesVoidRequest => "Request a void for a saved sale; this permission does not approve the request.",
+            Modules.SalesVoidApproveSame => "Approve eligible same-shift void requests.",
+            Modules.SalesVoidApproveLarge => "Approve eligible large-value void requests.",
+            Modules.SalesVoidApproveCross => "Approve eligible cross-shift void requests; owner-only controls still apply.",
+#endif
             _ => throw new ValidationException("Choose an existing permission.")
         };
         var scope = module switch

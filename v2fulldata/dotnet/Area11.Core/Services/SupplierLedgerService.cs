@@ -358,6 +358,9 @@ SELECT id, name, balance_paisa AS payablePaisa FROM suppliers WHERE id = @id AND
                           + "; this payment adds " + Money.Format(amountPaisa) + " to that credit."
                         : null;
 
+                var cashShiftId = cleanMethod == "cash"
+                    ? CashShiftGuard.RequireOpenShift(_db, connection, "supplier payment", amountPaisa)
+                    : (int?)null;
                 var stamp = Clock.Now();
                 var cleanNote = string.IsNullOrWhiteSpace(note) ? "Supplier payment" : note!.Trim();
 

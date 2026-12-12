@@ -285,7 +285,7 @@ VALUES(@operationId, 'opening', @amount, @amount, @openingId, @userId, @userName
             var result = _db.Tx(connection =>
             {
                 var counter = RequireCountAccess(connection, actor);
-                if (!HasOpening(connection)) throw new ValidationException("The Safe has no verified opening yet. The count cannot initialize it; ask the Owner to record the verified opening.");
+                if (!HasOpening(_db, connection)) throw new ValidationException("The Safe has no verified opening yet. The count cannot initialize it; ask the Owner to record the verified opening.");
                 var expected = Balance(connection);
                 var stamp = Clock.Now();
                 var note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim();
@@ -561,7 +561,7 @@ WHERE kind = 'drawing_reversal' AND related_drawing_id = @id;", new { id = wante
                     drawingId = wanted;
                 }
 
-                var safeBalance = HasOpening(connection) ? Balance(connection) : 0;
+                var safeBalance = HasOpening(_db, connection) ? Balance(connection) : 0;
                 var ledgerKind = kind switch
                 {
                     CashMovementKinds.CashDrop => "cash_drop",
