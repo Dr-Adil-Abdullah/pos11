@@ -1,0 +1,120 @@
+name: Windows build and package
+
+on:
+  push:
+    branches:
+      - arena/ae6967da-pos11
+    paths:
+      - '.github/workflows/windows-build-and-package.yml'
+      - 'v2fulldata/**'
+  pull_request:
+    branches:
+      - main
+      - arena/ae6967da-pos11
+    paths:
+      - '.github/workflows/windows-build-and-package.yml'
+      - 'v2fulldata/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: area11-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-test-package:
+    name: Release build, tests and install ZIP
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      DOTNET_NOLOGO: '1'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      PYTHONUTF8: '1'
+      Area11EnableSafeCashDisputes: 'true'
+    defaults:
+      run:
+        working-directory: v2fulldata
+    steps:
+      - name: Check out pushed commit
+        uses: actions/checkout@v4
+
+      - name: Confirm branch and commit
+        shell: pwsh
+        run: |
+          $actual = (git rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $env:GITHUB_SHA) {
+            throw "Checkout SHA does not match the triggering commit."
+          }
+          Write-Host "Branch: $env:GITHUB_REF_NAME"
+          Write-Host "Commit: $actual"
+
+      - name: Install .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        shell: pwsh
+        run: dotnet restore Area11.sln -p:Area11EnableSafeCashDisputes=true
+
+      - name: Build Release
+        shell: pwsh
+        run: dotnet build Area11.sln --no-restore -c Release -p:Area11EnableSafeCashDisputes=true
+
+      - name: Run synthetic tests
+        shell: pwsh
+        run: dotnet test dotnet/Area11.Tests/Area11.Tests.csproj --no-build -c Release -p:Area11EnableSafeCashDisputes=true --logger "trx;LogFileName=area11.trx" --results-directory TestResults
+
+      - name: WPF page-renderer smoke
+        shell: pwsh
+        run: dotnet run --project tools/WindowsPrintSmoke/WindowsPrintSmoke.csproj -c Release -p:Area11EnableSafeCashDisputes=true
+
+      - name: Publish self-contained Windows application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish dotnet/Area11.Desktop/Area11.Desktop.csproj -c Release -r win-x64 --self-contained true -p:Area11EnableSafeCashDisputes=true -o dist/Area11
+          if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
+          if (!(Test-Path dist/Area11/Area11.exe)) { throw 'Published Area11.exe is missing.' }
+
+      - name: Package installer folder and ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $versionSource = Get-Content dotnet/Area11.Core/Utils/BuildInfo.cs -Raw
+          if ($versionSource -notmatch 'public const string Version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"') {
+            throw 'Could not read BuildInfo.Version.'
+          }
+          $version = $Matches[1]
+          $package = 'dist/Area11-setup'
+          New-Item -ItemType Directory -Force -Path "$package/Area11", "$package/install", "$package/docs" | Out-Null
+          Copy-Item 'dist/Area11/*' "$package/Area11" -Recurse -Force
+          Copy-Item tools/INSTALL-AREA11.cmd, tools/UNINSTALL-AREA11.cmd "$package/" -Force
+          Copy-Item tools/install/install.ps1, tools/install/uninstall.ps1 "$package/install/" -Force
+          Copy-Item docs/INSTALL.md "$package/docs/" -Force
+          Compress-Archive -Path "$package/*" -DestinationPath dist/Area11-setup.zip -Force
+          if (!(Test-Path dist/Area11-setup.zip)) { throw 'Installer ZIP was not created.' }
+          $hash = (Get-FileHash dist/Area11-setup.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "Area11 v$version`nSHA256: $hash`nCommit: $env:GITHUB_SHA" | Set-Content dist/Area11-setup.sha256.txt
+          Write-Host "Packaged Area11 v$version; SHA256 $hash"
+
+      - name: Upload Windows install package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Area11-v0.175.3-Rose-${{ github.sha }}
+          path: |
+            v2fulldata/dist/Area11-setup.zip
+            v2fulldata/dist/Area11-setup.sha256.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Retain test results on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Area11-test-results-${{ github.sha }}
+          path: v2fulldata/TestResults/*.trx
+          if-no-files-found: warn
+          retention-days: 14
