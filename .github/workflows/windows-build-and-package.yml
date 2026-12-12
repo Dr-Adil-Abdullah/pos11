@@ -127,7 +127,7 @@ jobs:
       - name: Upload Windows install package
         uses: actions/upload-artifact@v4
         with:
-          name: Area11-v0.175.3-Rose-${{ github.sha }}
+          name: Area11-v0.175.4-Rose-${{ github.sha }}
           path: |
             v2fulldata/dist/Area11-setup.zip
             v2fulldata/dist/Area11-setup.sha256.txt

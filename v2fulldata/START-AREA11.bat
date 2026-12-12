@@ -36,7 +36,7 @@ echo.
 echo       Fix it in three steps:
 echo.
 echo         1. Open this link in the browser - it downloads a fresh copy:
-echo            https://github.com/Dr-Adil-Abdullah/AREA11a/archive/refs/heads/main.zip
+echo            https://github.com/Dr-Adil-Abdullah/pos11/archive/refs/heads/arena/ae6967da-pos11.zip
 echo.
 echo         2. Right-click the downloaded file - "Extract All" - choose  D:\
 echo.
@@ -102,20 +102,20 @@ if exist "WPFSample" (
 rem ---- 3. update from GitHub ------------------------------------------------
 if not exist ".git" (
     echo  [4/6] This copy was downloaded as a file, not cloned - skipping the update.
-    goto :build
+    goto :processcheck
 )
 
 where git >nul 2>nul
 if errorlevel 1 (
     echo  [4/6] The git command is not available - using the code already here.
     echo        To update: GitHub Desktop -^> "Fetch origin" then "Pull origin", then run this file again.
-    goto :build
+    goto :processcheck
 )
 
-rem  The product normally lives on "main". An Arena repair is delivered on the named working
-rem  branch until its pull request is merged, so that branch must be accepted explicitly too.
+rem  The product normally lives on "main". This Arena repair is delivered on the current
+rem  working branch until its pull request is merged, so accept that exact branch too.
 rem  Anything else is refused: a stray branch can otherwise make an old copy look like an update.
-set "WORK_BRANCH=arena/5ed934d6-area11a"
+set "WORK_BRANCH=arena/ae6967da-pos11"
 set "BRANCH="
 for /f "delims=" %%b in ('git rev-parse --abbrev-ref HEAD 2^>nul') do set "BRANCH=%%b"
 
@@ -144,6 +144,8 @@ if errorlevel 1 (
 )
 
 rem ---- 4a. close the copy that is still open --------------------------------
+:processcheck
+rem  This checkpoint also runs for downloaded ZIP copies, which have no .git folder.
 rem  Windows will not let a build replace a DLL that a running program has loaded.
 rem  On 23 Oct 2026 the owner's build stopped with MSB3027 "Failed. The file is
 rem  locked by: Area11 (8460)": the program from the previous run was still open
@@ -199,7 +201,7 @@ rem  and tools\check_repo.py fails if it disagrees with BuildInfo.cs - so it can
 rem  the owner is never told an old tree is the new one. Reading the number out of the source with
 rem  findstr printed "vunknown" on his PC (v0.30.0): the tokens did not line up, and a banner that
 rem  says nothing is worse than no banner, because it looks like a failure of the tree.
-set "BUILD=v0.175.3 (Rose)"
+set "BUILD=v0.175.4 (Rose)"
 
 echo        Code on this PC: %BUILD%
 
