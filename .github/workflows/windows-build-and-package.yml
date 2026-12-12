@@ -64,8 +64,32 @@ jobs:
         run: dotnet build Area11.sln --no-restore -c Release -p:Area11EnableSafeCashDisputes=true
 
       - name: Run synthetic tests
+        id: synthetic-tests
+        continue-on-error: true
         shell: pwsh
-        run: dotnet test dotnet/Area11.Tests/Area11.Tests.csproj --no-build -c Release -p:Area11EnableSafeCashDisputes=true --logger "trx;LogFileName=area11.trx" --results-directory TestResults
+        run: dotnet test dotnet/Area11.Tests/Area11.Tests.csproj --no-build -c Release -p:Area11EnableSafeCashDisputes=true --logger "trx;LogFileName=area11.trx" --logger "console;verbosity=normal" --results-directory TestResults
+
+      - name: Report test failures
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = Get-ChildItem TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue
+          $failures = @()
+          foreach ($file in $files) {
+            [xml]$trx = Get-Content $file.FullName
+            $failures += @($trx.TestRun.Results.UnitTestResult | Where-Object { $_.outcome -eq 'Failed' })
+          }
+          if ($failures.Count -gt 0) {
+            foreach ($failure in $failures) {
+              $message = ($failure.Output.ErrorInfo.Message + ' ' + $failure.Output.ErrorInfo.StackTrace) -replace '[\r\n]+', ' '
+              Write-Output "::error title=Failing test::$($failure.testName): $message"
+            }
+            throw "$($failures.Count) automated test(s) failed; see the annotations and the test-results artifact."
+          }
+          if ('${{ steps.synthetic-tests.outcome }}' -ne 'success') {
+            throw 'The test command failed before reporting individual test failures.'
+          }
 
       - name: WPF page-renderer smoke
         shell: pwsh
