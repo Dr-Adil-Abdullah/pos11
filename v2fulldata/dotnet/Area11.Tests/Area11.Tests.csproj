@@ -20,6 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Remove="SafeCashTests.cs;SaleExceptionTests.cs"
+             Condition="'$(Area11EnableSafeCashDisputes)' != 'true'" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="..\Area11.Desktop\Resources\Guide\guide.json">
       <Link>Guide\guide.json</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

@@ -55,6 +55,9 @@ public sealed class SaleExceptionService
         !actor.IsOwner && _permissions.Can(actor, Modules.SalesSupervisor);
 
     /// <summary>Approval authority is checked against the persisted seller, not a role/title.</summary>
+    private User RequireReader(SqliteConnection connection, User? user) =>
+        SnapshotReadAccess.Require(_db, connection, _permissions, user, Modules.Sales);
+
     private static void RequireDifferentFromSaleMaker(SaleRow sale, User actor)
     {
         if (sale.UserId is not int sellerId)

@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup Condition="'$(Area11EnableSafeCashDisputes)' == 'true'">
+    <DefineConstants>$(DefineConstants);AREA11_ENABLE_SAFE_CASH_DISPUTES</DefineConstants>
+  </PropertyGroup>
+</Project>

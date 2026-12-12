@@ -30,6 +30,16 @@ public static class Modules
     public const string Sync = "sync";
     public const string CloseApp = "closeapp";
 
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
+    public const string SalesSupervisor = "sales.supervisor";
+    public const string SalesDisputeRaise = "sales.dispute.raise";
+    public const string SalesDisputeResolve = "sales.dispute.resolve";
+    public const string SalesVoidRequest = "sales.void.request";
+    public const string SalesVoidApproveSame = "sales.void.approve.same";
+    public const string SalesVoidApproveLarge = "sales.void.approve.large";
+    public const string SalesVoidApproveCross = "sales.void.approve.cross";
+#endif
+
     /// <summary>
     /// Roman point 1 (owner, 2026-12-03, his words): "an alert is an important thing, price ones
     /// especially - a manager must not clear it just because he is a manager; only the person the
@@ -78,6 +88,10 @@ public static class Modules
         Pos, Sales, Returns, Customers, Products, Purchases, Suppliers, Stock, StockTake, Reorder,
         Cash, Reports, Profit, PurchaseCost, Audit, Import, Backup, Settings, Staff, Sync, CloseApp,
         AlertsDismiss, PaymentsReconcile, PaymentsReveal, AuditExport, CustomersCreditLimit
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
+        , SalesSupervisor, SalesDisputeRaise, SalesDisputeResolve, SalesVoidRequest,
+        SalesVoidApproveSame, SalesVoidApproveLarge, SalesVoidApproveCross
+#endif
     };
 
     /// <summary>
@@ -118,6 +132,15 @@ public static class Modules
         PaymentsReveal => "Reveal a whole account/mobile number",
         AuditExport => "Download the black box",
         CustomersCreditLimit => "Raise or lower a credit limit",
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
+        SalesSupervisor => "Approve eligible sale voids as Supervisor",
+        SalesDisputeRaise => "Raise a sale dispute",
+        SalesDisputeResolve => "Resolve or escalate a sale dispute",
+        SalesVoidRequest => "Request a sale void",
+        SalesVoidApproveSame => "Approve a same-shift sale void",
+        SalesVoidApproveLarge => "Approve a large sale void",
+        SalesVoidApproveCross => "Approve a cross-shift sale void",
+#endif
         _ => module
     };
 }
@@ -148,7 +171,13 @@ public sealed class PermissionService
         UserRole.Manager => module is not (Modules.Profit or Modules.PurchaseCost or Modules.Audit or Modules.Backup
             or Modules.Staff or Modules.Sync or Modules.CloseApp or Modules.Import
             or Modules.AlertsDismiss or Modules.PaymentsReconcile or Modules.PaymentsReveal
-            or Modules.AuditExport or Modules.CustomersCreditLimit),
+            or Modules.AuditExport or Modules.CustomersCreditLimit
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
+            or Modules.SalesSupervisor or Modules.SalesDisputeRaise or Modules.SalesDisputeResolve
+            or Modules.SalesVoidRequest or Modules.SalesVoidApproveSame or Modules.SalesVoidApproveLarge
+            or Modules.SalesVoidApproveCross
+#endif
+            ),
         // AlertsDismiss is absent on purpose: ending an alert is never handed out by rank.
         // The four online-money permissions are absent for the same reason: settling a money
         // difference, revealing a whole number, downloading the black box and moving a credit

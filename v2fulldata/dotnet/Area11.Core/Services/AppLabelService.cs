@@ -36,7 +36,9 @@ public sealed class AppLabelService
         new AppLabelDefinition("partners", "Customers & suppliers"),
         new AppLabelDefinition("doctors", "Doctors & reps"),
         new AppLabelDefinition("shift", "Shift (galla)"),
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
         new AppLabelDefinition("safeCash", "Safe & cash control"),
+#endif
         new AppLabelDefinition("expenses", "Expenses"),
         new AppLabelDefinition("reports", "Reports"),
         new AppLabelDefinition("tax", "Tax report"),

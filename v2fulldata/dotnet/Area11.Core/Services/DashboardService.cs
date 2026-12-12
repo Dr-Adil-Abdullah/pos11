@@ -1,4 +1,4 @@
-﻿using Area11.Core.Data;
+using Area11.Core.Data;
 using Area11.Core.Models;
 using Area11.Core.Utils;
 
@@ -36,11 +36,13 @@ public sealed class DashboardSnapshot
 
     public int TodayBills { get; init; }
 
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
     /// <summary>Open disputed sales visible to this bill-history reader; the amount still counts in khata.</summary>
     public int OpenDisputeCount { get; init; }
 
     /// <summary>Open disputes at least seven days old, shown as a daily Owner reminder on the home screen.</summary>
     public int OwnerDisputeReminderCount { get; init; }
+#endif
 
     public long TodaySalesPaisa { get; init; }
 
@@ -178,6 +180,11 @@ WHERE p.active = 1 AND b.active = 1 AND b.qty_base > 0
 SELECT COUNT(1) FROM sales
 WHERE date(date) = date('now','localtime') AND status IN ('paid','partial','credit');") ?? 0);
 
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
+            var openDisputes = Convert.ToInt32(_db.Scalar(connection, @"SELECT COUNT(1) FROM sale_disputes d WHERE NOT EXISTS (SELECT 1 FROM sale_dispute_resolutions r WHERE r.dispute_id = d.id AND r.outcome <> 'escalated');") ?? 0);
+            var ownerDisputeReminders = Convert.ToInt32(_db.Scalar(connection, @"SELECT COUNT(1) FROM sale_disputes d WHERE julianday('now','localtime') - julianday(d.created_at) >= 7 AND NOT EXISTS (SELECT 1 FROM sale_dispute_resolutions r WHERE r.dispute_id = d.id AND r.outcome <> 'escalated');") ?? 0);
+#endif
+
             var todaySales = Convert.ToInt64(_db.Scalar(connection, @"
 SELECT IFNULL(SUM(total_paisa), 0) FROM sales
 WHERE date(date) = date('now','localtime') AND status IN ('paid','partial','credit');") ?? 0L);
@@ -314,8 +321,10 @@ AND status IN ('paid','partial','credit');")) : 0,
                 TodayExpensesPaisa = _permissions.Can(reader, Modules.Reports)
                     ? Convert.ToInt64(_db.Scalar(connection, "SELECT IFNULL(SUM(amount_paisa),0) FROM expenses WHERE date(date) = date('now','localtime');")) : null,
                 TodayBills = todayBills,
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
                 OpenDisputeCount = openDisputes,
                 OwnerDisputeReminderCount = ownerDisputeReminders,
+#endif
                 TodaySalesPaisa = todaySales,
                 TodayProfitPaisa = todayProfit,
                 CanSeeProfit = canSeeProfit,

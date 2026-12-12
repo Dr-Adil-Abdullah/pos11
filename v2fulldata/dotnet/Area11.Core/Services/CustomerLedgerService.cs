@@ -317,34 +317,6 @@ FROM customers c WHERE c.id = @id;", new { id = customerId });
                     ?? throw new ValidationException("That customer was not found.");
                 if (customer.IsOwner) reader = OwnerAccess.Require(_db, connection, reader);
 
-                // The owner's decision for Part 5, and it reverses an old refusal on purpose:
-                // a customer MAY pay more than is owed. The extra is not an error - it is his own
-                // money kept with us (a negative khata, an advance), and the statement already reads
-                // it that way ("advance with us").
-                //
-                // What is still refused is a payment against a balance that is ALREADY negative:
-                // that is not an advance, it is paying a credit with a credit, and the number would
-                // grow without anything having changed hands.
-                if (customer.BalancePaisa < 0)
-                {
-                    throw new ValidationException(
-                        customer.Name + " already has " + Money.Format(-customer.BalancePaisa)
-                        + " with the shop (an advance), so there is nothing to pay. Use a bill to set it off.");
-                }
-
-                // Allowed, and the receipt must say so: the customer is handing over more than he
-                // owes, and the difference is his money on our shelf.
-                //
-                // The comparison keeps the exact shape the gate's Part 18 contract reads by name; what
-                // changed is its CONSEQUENCE - it used to refuse, and now it says what happened.
-                string? advanceNote = null;
-
-                if (amountPaisa > customer.BalancePaisa)
-                {
-                    advanceNote = customer.Name + " paid " + Money.Format(amountPaisa - customer.BalancePaisa)
-                                  + " more than was owed - it is kept as an advance.";
-                }
-
                 var customer = _db.QuerySingle<BalanceRow>(connection,
                     "SELECT id, name, balance_paisa AS balancePaisa, IFNULL(is_owner, 0) AS isOwner FROM customers WHERE id = @id AND active = 1;",
                     new { id = customerId })
@@ -362,7 +334,6 @@ FROM customers c WHERE c.id = @id;", new { id = customerId });
                     throw new ValidationException("The collection is " + Money.Format(amountPaisa - customer.BalancePaisa)
                         + " above " + customer.Name + "'s outstanding khata. Customer advances are disabled; collect no more than is owed.");
 
-                RequireCollectionDoesNotTouchDisputedSale(connection, customerId, amountPaisa);
 
                 var cashShiftId = cleanMethod == "cash"
                     ? CashShiftGuard.RequireOpenShift(_db, connection, "cash customer collection", amountPaisa)
@@ -967,17 +938,22 @@ FROM customers WHERE id = @id;", new { id = customerId });
         // The aliases are the property names: Dapper matches a column to a property by name (case
         // and underscores ignored), so "debit" would never reach DebitPaisa and the page would
         // quietly show a balance of zero.
-        var bills = _db.Query<MovementRow>(connection, @"
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
+        const string disputeProjection = @"CASE WHEN EXISTS (
+          SELECT 1 FROM sale_disputes d WHERE d.sale_id = s.id
+            AND NOT EXISTS (SELECT 1 FROM sale_dispute_resolutions x
+                            WHERE x.dispute_id = d.id AND x.outcome <> 'escalated')) THEN 1 ELSE 0 END";
+#else
+        const string disputeProjection = "0";
+#endif
+        var bills = _db.Query<MovementRow>(connection, $@"
 SELECT s.date AS date,
        CASE WHEN s.status = 'void' THEN 'void_bill'
             WHEN s.status = 'reversed' THEN 'reversed_bill'
             WHEN s.due_paisa > 0 THEN 'bill' ELSE 'cash_bill' END AS kind,
        s.code AS code, s.due_paisa AS debitPaisa, 0 AS creditPaisa,
        s.total_paisa AS totalPaisa,
-       CASE WHEN EXISTS (
-          SELECT 1 FROM sale_disputes d WHERE d.sale_id = s.id
-            AND NOT EXISTS (SELECT 1 FROM sale_dispute_resolutions x
-                            WHERE x.dispute_id = d.id AND x.outcome <> 'escalated')) THEN 1 ELSE 0 END AS isDisputed
+       {disputeProjection} AS isDisputed
 FROM sales s
 WHERE s.customer_id = @id AND s.status IN ('paid', 'partial', 'credit', 'void', 'reversed')
 ORDER BY s.date, s.id;", new { id = customerId });
@@ -1040,6 +1016,7 @@ ORDER BY r.date, r.id;", new { id = customerId });
             });
         }
 
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
         var adjustments = _db.Query<MovementRow>(connection, @"
 SELECT a.created_at AS date, 'void_offset' AS kind, 'VOID-' || printf('%04d', a.id) AS code,
        0 AS debitPaisa, a.amount_paisa AS creditPaisa, s.code AS note
@@ -1055,15 +1032,14 @@ ORDER BY date, code;", new { id = customerId });
         {
             output.Add(new LedgerLine
             {
-                Date = adjustment.Date ?? string.Empty,
-                Kind = adjustment.Kind,
-                Code = adjustment.Code,
+                Date = adjustment.Date ?? string.Empty, Kind = adjustment.Kind, Code = adjustment.Code,
                 Description = adjustment.Kind == "void_offset"
                     ? "Bill " + (adjustment.Note ?? string.Empty) + " voided; unpaid Khata cleared"
                     : "Bill " + (adjustment.Note ?? string.Empty) + " dispute write-off (non-cash)",
                 CreditPaisa = adjustment.CreditPaisa
             });
         }
+#endif
 
         // Oldest first; a stable order matters because the running balance is rebuilt line by line.
         return output

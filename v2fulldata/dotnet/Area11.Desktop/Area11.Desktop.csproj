@@ -19,6 +19,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Remove="ViewModels/SafeCashViewModel.cs;Views/SafeCashView.xaml.cs"
+             Condition="'$(Area11EnableSafeCashDisputes)' != 'true'" />
+    <Page Remove="Views/SafeCashView.xaml"
+          Condition="'$(Area11EnableSafeCashDisputes)' != 'true'" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Area11.Core\Area11.Core.csproj" />
   </ItemGroup>
 
@@ -31,6 +38,8 @@
       <Link>Migrations\%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Remove="..\Area11.Core\Data\Migrations\060_safe_cash_ledger.sql;..\Area11.Core\Data\Migrations\061_linked_financial_corrections.sql;..\Area11.Core\Data\Migrations\062_sale_void_disputes.sql"
+             Condition="'$(Area11EnableSafeCashDisputes)' != 'true'" />
   </ItemGroup>
 
   <!-- Generated from the reviewed offline HTML; read only when Guidelines/Docs is requested. -->

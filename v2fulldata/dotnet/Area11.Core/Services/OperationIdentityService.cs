@@ -32,6 +32,7 @@ public sealed class OperationIdentityService
 
     /// <summary>Operation kinds for the direct money routes wired in Portion 4 (حصہ ۴).</summary>
     public const string OperationReturnCreate = "return.create";
+    public const string OperationProvisionalReturnCreate = "provisional.return.create";
     public const string OperationCollectionCreate = "collection.create";
     public const string OperationSupplierPaymentCreate = "payment.create";
     public const string OperationExpenseCreate = "expense.create";

@@ -1,4 +1,4 @@
-﻿using Area11.Core.Data;
+using Area11.Core.Data;
 using Area11.Core.Models;
 using Area11.Core.Services;
 using Area11.Core.Utils;
@@ -72,6 +72,9 @@ public sealed class AppServices
         Stock = new StockService(Database, Audit, Settings, Permissions, Log);
         StockTake = new StockTakeService(Database, Audit, Numbering, Settings, Permissions, Log, OperationIdentity);
         Shifts = new ShiftService(Database, Audit, Permissions, Log, Auth, Settings);
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
+        SafeCash = new SafeCashService(Database, Audit, Permissions, Log, OperationIdentity);
+#endif
         WalletTransfers = new OnlineTransferService(Database, Audit, Log,
             new OnlineLedgerService(Database, Audit, Log), OperationIdentity);
         // Built AFTER the drawer service: the dashboard's "cash drawer" line asks it for the
@@ -112,7 +115,9 @@ public sealed class AppServices
         Startup = new StartupService(Settings, Auth, Permissions, Audit, Log, new HklmRunStore(), new HkcuRunStore());
         // The bill history and its reprint: the same ReceiptService that printed the original (F-52).
         History = new SaleHistoryService(Database, Receipts, ReturnReceipts, Audit, Permissions, Log);
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
         SaleExceptions = new SaleExceptionService(Database, Audit, Permissions, Log);
+#endif
         TimeCorrection = new TimeCorrectionService(Database, Audit, Log);
         // Do the books add up? A read-only check over the shop's own rows (F-54).
         Books = new BookCheckService(Database, Permissions, Log, Settings);
@@ -193,6 +198,10 @@ public sealed class AppServices
     public OnlineTransferService WalletTransfers { get; }
     public ShiftService Shifts { get; }
 
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
+    public SafeCashService SafeCash { get; }
+#endif
+
     public ShiftLeaveService ShiftsLeave { get; }
 
     public ExpenseService CashOut { get; }
@@ -220,7 +229,9 @@ public sealed class AppServices
     /// <summary>Find any bill and print it again (F-52).</summary>
     public SaleHistoryService History { get; }
 
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
     public SaleExceptionService SaleExceptions { get; }
+#endif
 
     public TimeCorrectionService TimeCorrection { get; }
 

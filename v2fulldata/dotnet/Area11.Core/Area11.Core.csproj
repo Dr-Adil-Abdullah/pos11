@@ -18,6 +18,12 @@
     <PackageReference Include="Dapper" Version="2.1.89" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Feature-only implementation files are absent in the default baseline build. -->
+    <Compile Remove="Models/SafeCashModels.cs;Models/SaleExceptionModels.cs;Services/SafeCashService.cs;Services/SaleExceptionService.cs"
+             Condition="'$(Area11EnableSafeCashDisputes)' != 'true'" />
+  </ItemGroup>
+
   <!-- SQL migrations are copied next to the executable; the runner reads them from
        AppContext.BaseDirectory/Migrations so they can be inspected and diffed. -->
   <ItemGroup>
@@ -25,6 +31,8 @@
       <Link>Migrations/%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Remove="Data/Migrations/060_safe_cash_ledger.sql;Data/Migrations/061_linked_financial_corrections.sql;Data/Migrations/062_sale_void_disputes.sql"
+             Condition="'$(Area11EnableSafeCashDisputes)' != 'true'" />
   </ItemGroup>
 
 </Project>

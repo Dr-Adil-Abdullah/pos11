@@ -1,4 +1,4 @@
-﻿using Area11.Core.Data;
+using Area11.Core.Data;
 using Area11.Core.Models;
 using Area11.Core.Utils;
 using System.Globalization;
@@ -1860,7 +1860,9 @@ SELECT
         shift.SupplierCashInPaisa = drawer?.SupplierCashInPaisa ?? 0;
         shift.ExpensesPaisa = drawer?.ExpensesPaisa ?? 0;
         shift.DrawingsPaisa = drawer?.DrawingsPaisa ?? 0;
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
         shift.CashMovementsPaisa = drawer?.CashMovementsPaisa ?? 0;
+#endif
 
         shift.ExpectedPaisa = shift.OpeningFloatPaisa + shift.CashSalesPaisa + shift.CashCollectionsPaisa
                               + shift.SupplierCashInPaisa - shift.CashRefundsPaisa - shift.SupplierCashOutPaisa

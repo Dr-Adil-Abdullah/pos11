@@ -323,6 +323,9 @@ VALUES(@at, @category, @title, @amount, @paidMethod, @note, @userId, @at);",
                 // (goods is a different fact - the shelf moved), and paid_method says which pocket.
                 var drawingMethod = NormalisePaidMethod(input.PaidMethod);
                 var drawingWallet = (input.Tag ?? string.Empty).Trim().ToLowerInvariant();
+                var cashShiftId = drawingMethod == "cash"
+                    ? CashShiftGuard.RequireOpenShift(_db, connection, "owner drawing", input.AmountPaisa)
+                    : (int?)null;
 
                 if (drawingMethod == "online" && drawingWallet.Length == 0)
                 {

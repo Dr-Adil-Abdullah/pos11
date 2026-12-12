@@ -15,5 +15,9 @@
          compile on the shop PC; the gate is switched on once the solution builds clean. -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <!-- Optional SafeCash / SaleException / dispute build. One property is shared by Core, Desktop,
+         and Tests so code registration and migration availability cannot drift between projects. -->
+    <Area11EnableSafeCashDisputes Condition="'$(Area11EnableSafeCashDisputes)' == ''">false</Area11EnableSafeCashDisputes>
+    <DefineConstants Condition="'$(Area11EnableSafeCashDisputes)' == 'true'">$(DefineConstants);AREA11_ENABLE_SAFE_CASH_DISPUTES</DefineConstants>
   </PropertyGroup>
 </Project>

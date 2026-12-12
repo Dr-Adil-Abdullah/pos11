@@ -83,9 +83,6 @@
         <DataTemplate DataType="{x:Type vm:ShiftViewModel}">
             <views:ShiftView />
         </DataTemplate>
-        <DataTemplate DataType="{x:Type vm:SafeCashViewModel}">
-            <views:SafeCashView />
-        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:ExpensesViewModel}">
             <views:ExpensesView />
         </DataTemplate>

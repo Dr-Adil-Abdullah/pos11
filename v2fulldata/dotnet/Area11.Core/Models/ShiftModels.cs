@@ -1,4 +1,4 @@
-﻿using Area11.Core.Utils;
+using Area11.Core.Utils;
 
 namespace Area11.Core.Models;
 
@@ -190,6 +190,10 @@ public sealed class ShiftMoney
     /// <summary>Cash the owner took for himself. A goods drawing is NOT here: no money moved.</summary>
     public long DrawingsPaisa { get; set; }
 
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
+    public long CashMovementsPaisa { get; set; }
+#endif
+
     /// <summary>
     /// The online half of this shift, one line per wallet (Part 6b; owner, points 8, 20 and 21).
     /// Cash and online are counted SEPARATELY, so a wallet's answer never mixes with the drawer's.
@@ -278,7 +282,9 @@ public sealed class ShiftMoney
 
     public string DrawingsLabel => Money.Format(DrawingsPaisa);
 
+#if AREA11_ENABLE_SAFE_CASH_DISPUTES
     public string CashMovementsLabel => Money.Format(CashMovementsPaisa);
+#endif
 
     public string ExpectedLabel => Money.Format(ExpectedPaisa);
 
