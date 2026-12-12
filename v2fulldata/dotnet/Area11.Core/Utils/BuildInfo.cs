@@ -17,27 +17,27 @@ namespace Area11.Core.Utils;
 public static class BuildInfo
 {
     /// <summary>Version shown in the sign-in label, window title, and build reports.</summary>
-    public const string Version = "0.175.2";
+    public const string Version = "0.175.3";
 
     /// <summary>The release's short identity, also used in the visible product wordmark.</summary>
-    public const string CodeName = "Lagoon";
+    public const string CodeName = "Rose";
 
     /// <summary>The exact brand colour of this release (must equal BrandBrush in Theme.xaml).</summary>
-    public const string BrandHex = "#286E76";
+    public const string BrandHex = "#8F3D59";
 
     /// <summary>Hover / pressed shade of the same colour.</summary>
-    public const string BrandDarkHex = "#20575C";
+    public const string BrandDarkHex = "#713046";
 
     /// <summary>Very light tint used for stripes and badges.</summary>
-    public const string BrandSoftHex = "#E7F3F2";
+    public const string BrandSoftHex = "#F6E8ED";
 
-    public const string ReleasedOn = "2026-11-30";
+    public const string ReleasedOn = "2026-12-11";
 
     /// <summary>The compact release identifier the owner can read on the screen.</summary>
     public static string Label => $"v{Version} · {CodeName}";
 
     /// <summary>The visible release-specific product wordmark; distinct from the shop's editable alias.</summary>
-    public const string WindowTitle = "Area11 Lagoon";
+    public const string WindowTitle = "Area11 Rose";
 
     /// <summary>Accessible name for the wordmark button that routes to the dashboard.</summary>
     public static string DashboardAutomationName => WindowTitle + " - Dashboard";

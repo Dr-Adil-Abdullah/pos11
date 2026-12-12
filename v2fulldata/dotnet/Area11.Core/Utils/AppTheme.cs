@@ -5,8 +5,8 @@ namespace Area11.Core.Utils;
 /// <summary>
 /// D-126 / حصہ ۶ — the ONE safe way to pick the application appearance.
 ///
-/// Four palettes × two modes (light / dark) = eight choices. Lagoon is this release's default;
-/// Marigold, Neem and Neel remain available. Previous Sodalite, Poppy and Dogwood keys resolve to Lagoon
+/// Four palettes × two modes (light / dark) = eight choices. Rose is this release's default;
+/// Marigold, Neem and Neel remain available. Previous Sodalite, Poppy and Dogwood keys resolve to Rose
 /// in the same mode without a database rewrite. Receipt / PDF output,
 /// the guide's own theme and the fixed dark sidebar are deliberately out of scope.
 ///
@@ -32,7 +32,7 @@ public static class AppThemes
     /// <summary>The settings key that stores the choice. Owner-only, audited (the Settings path).</summary>
     public const string ThemeKey = "appearance.theme";
 
-    /// <summary>The shipped default: this release's Lagoon palette in Light mode.</summary>
+    /// <summary>The shipped default: this release's Rose palette in Light mode.</summary>
     public const string DefaultKey = "lagoon-light";
 
     // Shared light neutrals (every palette; WCAG AA ≥ 4.5 for all documented pairs).
@@ -63,8 +63,8 @@ public static class AppThemes
 
     private static readonly AppThemeAccent Marigold = new(
         "marigold", "Marigold", "#B45309", "#92400E", "#FBF0DF", "#FCD34D", "#33240E");
-    private static readonly AppThemeAccent Lagoon = new(
-        "lagoon", "Lagoon", "#286E76", "#20575C", "#E7F3F2", "#A7D3D2", "#203B3D");
+    private static readonly AppThemeAccent Rose = new(
+        "lagoon", "Rose", "#8F3D59", "#713046", "#F6E8ED", "#D9A4B5", "#3B202B");
     private static readonly AppThemeAccent Neem = new(
         "neem", "Neem", "#047857", "#065F46", "#E9F6EF", "#6EE7B7", "#122E24");
     private static readonly AppThemeAccent Neel = new(
@@ -72,8 +72,8 @@ public static class AppThemes
 
     private static readonly AppThemeVariant[] Registry =
     {
-        new("lagoon-light", "lagoon", "Lagoon — Light", "Light", Light(Lagoon)),
-        new("lagoon-dark", "lagoon", "Lagoon — Dark", "Dark", Dark(Lagoon)),
+        new("lagoon-light", "lagoon", "Rose — Light", "Light", Light(Rose)),
+        new("lagoon-dark", "lagoon", "Rose — Dark", "Dark", Dark(Rose)),
         new("marigold-light", "marigold", "Marigold — Light", "Light", Light(Marigold)),
         new("marigold-dark", "marigold", "Marigold — Dark", "Dark", Dark(Marigold)),
         new("neem-light", "neem", "Neem — Light", "Light", Light(Neem)),
@@ -118,7 +118,7 @@ public static class AppThemes
             return found;
         }
 
-        warning = "The saved appearance value is not one of the available themes; the default (Lagoon Light) is shown until the owner saves a theme in Settings.";
+        warning = "The saved appearance value is not one of the available themes; the default (Rose Light) is shown until the owner saves a theme in Settings.";
         return Default;
     }
 

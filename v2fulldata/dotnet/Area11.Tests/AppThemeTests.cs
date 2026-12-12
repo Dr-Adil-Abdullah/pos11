@@ -8,7 +8,7 @@ namespace Area11.Tests;
 
 /// <summary>
 /// D-126 / حصہ ۶ — the owner's four palettes × Light/Dark are the whole appearance surface.
-/// These tests pin: the registry is exactly eight known choices, Lagoon is the current release
+/// These tests pin: the registry is exactly eight known choices, Rose is the current release
 /// colour/wordmark, legacy Sodalite/Poppy/Dogwood settings keep their mode without a read-side rewrite,
 /// junk in the DB falls back safely, and every painted text/background pair clears WCAG AA (4.5:1).
 /// </summary>
@@ -32,16 +32,16 @@ public sealed class AppThemeTests
     }
 
     [Fact]
-    public void DefaultIsLagoonLightWithTheReleaseBrandHexAndWordmark()
+    public void DefaultIsRoseLightWithTheReleaseBrandHexAndWordmark()
     {
         Assert.Equal("lagoon-light", AppThemes.DefaultKey);
         Assert.Equal(AppThemes.DefaultKey, AppThemes.Default.Key);
-        Assert.Equal("#286E76", AppThemes.Default.Colors.Brand);
-        Assert.Equal("#286E76", BuildInfo.BrandHex);
-        Assert.Equal("#20575C", AppThemes.Default.Colors.BrandDark);
-        Assert.Equal("#E7F3F2", AppThemes.Default.Colors.BrandSoft);
-        Assert.Equal("Area11 Lagoon", BuildInfo.WindowTitle);
-        Assert.Equal("Area11 Lagoon - Dashboard", BuildInfo.DashboardAutomationName);
+        Assert.Equal("#8F3D59", AppThemes.Default.Colors.Brand);
+        Assert.Equal("#8F3D59", BuildInfo.BrandHex);
+        Assert.Equal("#713046", AppThemes.Default.Colors.BrandDark);
+        Assert.Equal("#F6E8ED", AppThemes.Default.Colors.BrandSoft);
+        Assert.Equal("Area11 Rose", BuildInfo.WindowTitle);
+        Assert.Equal("Area11 Rose - Dashboard", BuildInfo.DashboardAutomationName);
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class AppThemeTests
     }
 
     [Fact]
-    public void SettingsDefaultsKnowAppearanceThemeAsLagoonLight()
+    public void SettingsDefaultsKnowAppearanceThemeAsRoseLight()
     {
         using var test = new TestDatabase();
         Assert.Contains("appearance.theme", SettingsService.KnownKeys);
